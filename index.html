@@ -2402,6 +2402,22 @@
             }
         });
     </script>
+    <script>
+        // GitHub Pages 배포용 Firebase 설정 (환경에 이미 주입된 값이 없을 때만 사용)
+        if (typeof window.__firebase_config === 'undefined') {
+            window.__firebase_config = {
+                apiKey: "여기에_apiKey",
+                authDomain: "여기에_authDomain",
+                projectId: "여기에_projectId",
+                storageBucket: "여기에_storageBucket",
+                messagingSenderId: "여기에_messagingSenderId",
+                appId: "여기에_appId"
+            };
+        }
+        if (typeof window.__app_id === 'undefined') {
+            window.__app_id = "my-study-planner";
+        }
+    </script>
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
         import { getAuth, signInAnonymously, signInWithCustomToken, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
@@ -2411,6 +2427,10 @@
         if (rawConfig) {
             try {
                 const firebaseConfig = typeof rawConfig === 'string' ? JSON.parse(rawConfig) : rawConfig;
+                const isPlaceholder = !firebaseConfig?.apiKey || String(firebaseConfig.apiKey).startsWith('여기에_');
+                if (isPlaceholder) {
+                    console.info('Firebase 설정값(apiKey 등)이 비어 있어 로컬 저장 모드로 동작합니다.');
+                } else {
                 const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
                 const app = initializeApp(firebaseConfig);
                 const auth = getAuth(app);
@@ -2484,6 +2504,7 @@
                         updateAccountUI(null);
                     }
                 });
+                }
             } catch (err) {
                 console.error('클라우드 초기화 실패:', err);
             }
