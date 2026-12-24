@@ -1,0 +1,2493 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>모바일 스터디 플래너</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Pretendard / Inter -->
+    <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css" />
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Pretendard Variable"', 'Pretendard', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+                    },
+                    colors: {
+                        primary: {
+                            50: '#eef2ff',
+                            100: '#e0e7ff',
+                            500: '#6366f1',
+                            600: '#4f46e5',
+                            700: '#4338ca',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* 모바일 터치 최적화 및 스크롤바 숨김 */
+        body {
+            -webkit-tap-highlight-color: transparent;
+            overscroll-behavior-y: none;
+        }
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        /* 부드러운 전환 효과 */
+        .fade-in {
+            animation: fadeIn 0.25s ease-out forwards;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        /* 체크박스 커스텀 애니메이션 */
+        .task-check:checked + div .task-text {
+            text-decoration: line-through;
+            color: #9ca3af;
+        }
+    </style>
+</head>
+<body class="bg-slate-100 text-slate-800 antialiased flex justify-center h-dvh md:min-h-screen overflow-hidden md:overflow-auto md:py-6 md:px-4">
+
+    <!-- 앱 컨테이너 (모바일은 한 화면 고정, 태블릿/PC는 넓고 쾌적한 반응형 레이아웃) -->
+    <div class="w-full max-w-md md:max-w-3xl lg:max-w-5xl bg-white h-dvh md:h-auto md:min-h-[calc(100vh-3rem)] md:rounded-3xl shadow-xl relative flex flex-col pb-16 md:pb-8 overflow-hidden">
+        
+        <!-- 상단 헤더 -->
+        <header class="sticky top-0 z-20 bg-white/95 backdrop-blur-md border-b border-slate-100 px-4 md:px-7 pt-3 md:pt-5 pb-2 md:pb-3 shrink-0">
+            <div class="flex flex-wrap justify-between items-center gap-2 mb-1.5 md:mb-3">
+                <div>
+                    <h1 id="header-month" class="text-lg md:text-2xl font-bold text-slate-900 tracking-tight leading-tight">2026년 12월</h1>
+                    <p class="text-[11px] md:text-xs text-slate-500 leading-tight" id="header-dday">오늘도 집중해서 목표를 달성해요! 🔥</p>
+                </div>
+
+                <!-- 계정 및 D-DAY 버튼 -->
+                <div class="flex items-center gap-1.5 md:gap-2">
+                    <button type="button" onclick="openAccountModal()" class="px-2.5 py-1 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] md:text-xs font-semibold transition flex items-center gap-1">
+                        <i class="fa-regular fa-user text-indigo-600"></i>
+                        <span id="account-label">로그인</span>
+                    </button>
+                    <button type="button" onclick="openSettingsModal()" class="px-2 py-1 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-600 text-[11px] md:text-xs font-bold tracking-tight transition">
+                        D-DAY
+                    </button>
+                </div>
+
+                <!-- 태블릿/PC용 상단 탭 전환 바 -->
+                <div class="hidden md:flex items-center gap-1 bg-slate-100 p-1 rounded-2xl">
+                    <button type="button" onclick="switchTab('planner')" id="desktop-nav-planner" class="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-white text-indigo-600 shadow-sm transition flex items-center gap-1.5">
+                        <i class="fa-solid fa-calendar-check"></i> 플래너
+                    </button>
+                    <button type="button" onclick="switchTab('calendar')" id="desktop-nav-calendar" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold text-slate-500 hover:text-slate-800 transition flex items-center gap-1.5">
+                        <i class="fa-regular fa-calendar-days"></i> 달력
+                    </button>
+                    <button type="button" onclick="switchTab('timer')" id="desktop-nav-timer" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold text-slate-500 hover:text-slate-800 transition flex items-center gap-1.5">
+                        <i class="fa-solid fa-stopwatch"></i> 타이머
+                    </button>
+                    <button type="button" onclick="switchTab('review')" id="desktop-nav-review" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold text-slate-500 hover:text-slate-800 transition flex items-center gap-1.5">
+                        <i class="fa-solid fa-camera-retro"></i> 복습
+                    </button>
+                </div>
+            </div>
+
+            <!-- 주간 날짜 선택기 (가로 스크롤 가능) -->
+            <div class="flex items-center justify-between gap-1 md:gap-2 overflow-x-auto no-scrollbar py-0.5" id="date-strip">
+                <!-- 자바스크립트로 날짜 버튼이 동적 생성됩니다 -->
+            </div>
+            <!-- 이번 주 목표 달성률 -->
+            <div class="mt-1.5 pt-1.5 border-t border-slate-100 flex items-center justify-between gap-2 text-[10px] md:text-[11px]">
+                <span class="font-semibold text-slate-600 flex items-center gap-1 shrink-0">
+                    <i class="fa-solid fa-chart-line text-indigo-500"></i> 이번 주 달성률
+                </span>
+                <div class="flex-1 bg-slate-100 rounded-full h-1.5 overflow-hidden">
+                    <div id="weekly-progress-bar" class="bg-indigo-500 h-full rounded-full transition-all duration-300" style="width: 0%"></div>
+                </div>
+                <span id="weekly-progress-text" class="font-mono font-bold text-indigo-600 shrink-0">0% (0/0)</span>
+            </div>
+        </header>
+
+        <!-- 메인 콘텐츠 영역 -->
+        <main class="flex-1 min-h-0 overflow-y-auto md:overflow-visible px-4 md:px-7 py-2.5 md:py-6 space-y-3 md:space-y-5 flex flex-col">
+            
+            <!-- 탭 1: 오늘의 플래너 (기본 화면) -->
+            <div id="tab-planner" class="space-y-2.5 md:space-y-5 fade-in flex-1 min-h-0 flex flex-col">
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-2.5 md:gap-5 items-start flex-1 min-h-0">
+                    <div class="lg:col-span-5 space-y-2.5 md:space-y-4 shrink-0">
+                        <!-- 진행률 & 공부 시간 요약 카드 -->
+                        <div class="bg-gradient-to-br from-indigo-600 to-violet-600 rounded-2xl p-3.5 md:p-5 text-white shadow-md shadow-indigo-200">
+                            <div class="flex justify-between items-start mb-2 md:mb-4">
+                                <div>
+                                    <p class="text-indigo-100 text-[11px] md:text-xs font-medium mb-0.5">오늘의 목표 달성률</p>
+                                    <div class="flex items-baseline gap-1.5">
+                                        <span class="text-2xl md:text-3xl font-bold" id="progress-percent">0%</span>
+                                        <span class="text-[11px] md:text-xs text-indigo-200" id="progress-count">(0/0 완료)</span>
+                                    </div>
+                                </div>
+                                <div class="text-right">
+                                    <p class="text-indigo-100 text-[11px] md:text-xs font-medium mb-0.5">누적 공부 시간</p>
+                                    <p class="text-base md:text-xl font-bold font-mono tracking-tight" id="total-study-time">00:00:00</p>
+                                </div>
+                            </div>
+                            <!-- 프로그레스 바 -->
+                            <div class="w-full bg-white/20 rounded-full h-2 md:h-2.5 overflow-hidden">
+                                <div id="progress-bar" class="bg-white h-2 md:h-2.5 rounded-full transition-all duration-500 ease-out" style="width: 0%"></div>
+                            </div>
+                        </div>
+
+                        <!-- 빠른 할 일 입력 폼 -->
+                        <form id="quick-add-form" class="bg-slate-50 p-2.5 md:p-3.5 rounded-2xl border border-slate-200 focus-within:border-indigo-400 focus-within:ring-2 focus-within:ring-indigo-100 transition space-y-1.5 md:space-y-2 overflow-hidden">
+                            <div class="flex flex-wrap sm:flex-nowrap items-center gap-1.5 md:gap-2 min-w-0">
+                                <select id="subject-select" class="text-[11px] md:text-xs font-semibold bg-white border border-slate-200 rounded-lg px-2 py-1 text-slate-700 outline-none focus:border-indigo-400 shrink-0">
+                                    <option value="국어|bg-rose-100 text-rose-700">국어</option>
+                                    <option value="수학|bg-blue-100 text-blue-700">수학</option>
+                                    <option value="영어|bg-amber-100 text-amber-700">영어</option>
+                                    <option value="탐구|bg-emerald-100 text-emerald-700">탐구</option>
+                                    <option value="자격증|bg-purple-100 text-purple-700">자격증</option>
+                                    <option value="기타|bg-slate-200 text-slate-700">기타</option>
+                                </select>
+                                <input type="text" id="task-target-time" placeholder="목표 메모 (선택)" class="text-[11px] md:text-xs bg-white border border-slate-200 rounded-lg px-2 py-1 flex-1 min-w-0 outline-none focus:border-indigo-400">
+                            </div>
+                            <!-- 페이지 및 목표 시간 입력 (학습 리스트 페이스 바용) -->
+                            <div class="grid grid-cols-3 gap-1.5 md:gap-2 min-w-0">
+                                <input type="number" id="task-start-page" placeholder="시작 p" min="1" class="text-[11px] md:text-xs bg-white border border-slate-200 rounded-lg px-1.5 py-1 text-center min-w-0 outline-none focus:border-indigo-400">
+                                <input type="number" id="task-end-page" placeholder="끝 p" min="1" class="text-[11px] md:text-xs bg-white border border-slate-200 rounded-lg px-1.5 py-1 text-center min-w-0 outline-none focus:border-indigo-400">
+                                <input type="number" id="task-hours" placeholder="목표 시간(h)" min="1" max="24" class="text-[11px] md:text-xs bg-white border border-slate-200 rounded-lg px-1.5 py-1 text-center min-w-0 outline-none focus:border-indigo-400">
+                            </div>
+                            <div class="flex items-center gap-1.5 md:gap-2 min-w-0">
+                                <input type="text" id="task-input" placeholder="공부할 책 이름이나 내용을 입력하세요..." class="flex-1 min-w-0 bg-white border border-slate-200 rounded-xl px-3 py-1.5 md:py-2 text-xs md:text-sm text-slate-800 placeholder-slate-400 outline-none focus:border-indigo-400" required>
+                                <button type="submit" class="bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white w-9 h-9 md:w-10 md:h-10 rounded-xl flex items-center justify-center shadow-sm transition shrink-0">
+                                    <i class="fa-solid fa-plus"></i>
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+
+                    <!-- 할 일 목록 섹션 -->
+                    <div class="lg:col-span-7 flex-1 min-h-0 flex flex-col">
+                        <div class="flex justify-between items-center mb-1.5 md:mb-3 shrink-0">
+                            <h2 class="text-xs md:text-sm font-bold text-slate-800 flex items-center gap-1.5">
+                                <i class="fa-solid fa-list-check text-indigo-500"></i> 학습 리스트
+                            </h2>
+                            <button onclick="clearCompletedTasks()" class="text-[11px] md:text-xs text-slate-400 hover:text-rose-500 transition">완료 항목 삭제</button>
+                        </div>
+                        
+                        <div id="task-list" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-1 gap-2 overflow-y-auto md:overflow-visible flex-1 min-h-0 pr-0.5">
+                            <!-- 할 일 아이템들이 여기에 렌더링됩니다 -->
+                        </div>
+
+                        <!-- 빈 상태 안내 -->
+                        <div id="empty-state" class="hidden flex-col items-center justify-center py-6 md:py-12 text-center bg-slate-50/60 rounded-2xl border border-dashed border-slate-200 flex-1 min-h-[110px]">
+                            <div class="w-11 h-11 md:w-16 md:h-16 bg-white rounded-full flex items-center justify-center mb-2 text-slate-300 text-lg md:text-2xl shadow-sm">
+                                <i class="fa-regular fa-pen-to-square"></i>
+                            </div>
+                            <p class="text-xs md:text-sm font-medium text-slate-500">등록된 학습 계획이 없어요</p>
+                            <p class="text-[11px] md:text-xs text-slate-400 mt-0.5">위 입력창에 오늘 공부할 내용을 추가해 보세요!</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 탭 2: 스톱워치 타이머 -->
+            <div id="tab-timer" class="hidden space-y-6 fade-in py-4 max-w-md mx-auto">
+                <div class="text-center">
+                    <span class="inline-block px-3 py-1 bg-indigo-50 text-indigo-600 text-xs font-semibold rounded-full mb-2">집중 모드</span>
+                    <h2 class="text-lg font-bold text-slate-800">학습 타이머</h2>
+                    <p class="text-xs text-slate-500 mt-1">측정된 시간은 오늘의 누적 공부 시간에 자동 저장됩니다.</p>
+                </div>
+
+                <!-- 타이머 원형 디스플레이 -->
+                <div class="relative w-64 h-64 mx-auto flex items-center justify-center">
+                    <div class="absolute inset-0 rounded-full border-8 border-slate-100"></div>
+                    <div id="timer-ring" class="absolute inset-0 rounded-full border-8 border-indigo-500 border-t-transparent transition-all duration-300" style="transform: rotate(0deg); opacity: 0.2;"></div>
+                    <div class="text-center z-10">
+                        <div id="timer-display" class="text-4xl font-bold font-mono text-slate-800 tracking-tight">00:00:00</div>
+                        <p id="timer-status" class="text-xs font-medium text-slate-400 mt-2">대기 중</p>
+                    </div>
+                </div>
+
+                <!-- 타이머 컨트롤 버튼 -->
+                <div class="flex justify-center items-center gap-4">
+                    <button id="timer-toggle-btn" onclick="toggleTimer()" class="w-32 py-3.5 rounded-2xl bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white font-semibold shadow-md shadow-indigo-200 flex items-center justify-center gap-2 transition">
+                        <i class="fa-solid fa-play"></i> <span>시작</span>
+                    </button>
+                    <button onclick="resetTimer()" class="w-14 h-12 rounded-2xl bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-600 flex items-center justify-center transition" title="초기화">
+                        <i class="fa-solid fa-rotate-right"></i>
+                    </button>
+                </div>
+
+                <!-- 오늘의 공부 완료 저장 버튼 -->
+                <div class="pt-2">
+                    <button type="button" onclick="completeTodayStudy()" class="w-full py-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white text-sm font-bold shadow-md shadow-emerald-100 flex items-center justify-center gap-2 transition">
+                        <i class="fa-solid fa-circle-check"></i> <span>오늘의 공부 완료</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 탭 4: 달력 (일주일 / 한달 플래너 페이지) -->
+            <div id="tab-calendar" class="hidden space-y-4 fade-in">
+                <div class="flex justify-between items-center">
+                    <h2 class="text-lg font-bold text-slate-800" id="overview-title">플래너 모아보기</h2>
+                </div>
+                <!-- 주간 / 월간 탭 전환 -->
+                <div class="grid grid-cols-2 max-w-md gap-1.5 bg-slate-100 p-1 rounded-2xl">
+                    <button type="button" id="overview-tab-week" onclick="switchOverviewTab('week')" class="py-2 text-xs font-semibold rounded-xl text-slate-500 hover:text-slate-700 transition">
+                        일주일 플래너
+                    </button>
+                    <button type="button" id="overview-tab-month" onclick="switchOverviewTab('month')" class="py-2 text-xs font-bold rounded-xl bg-white text-indigo-600 shadow-sm transition">
+                        한달 플래너
+                    </button>
+                </div>
+                <!-- 주간/월간 콘텐츠 영역 -->
+                <div id="overview-content" class="space-y-2.5 pb-2">
+                    <!-- JS로 동적 렌더링 -->
+                </div>
+            </div>
+
+            <!-- 탭 5: 사진 복습 퀴즈 -->
+            <div id="tab-review" class="hidden space-y-4 fade-in max-w-3xl mx-auto">
+                <!-- 복습 서브탭 전환 바 -->
+                <div class="grid grid-cols-2 gap-1.5 bg-slate-100 p-1 rounded-2xl">
+                    <button type="button" id="review-subtab-photo" onclick="switchReviewSubTab('photo')" class="py-2 text-xs font-bold rounded-xl bg-white text-indigo-600 shadow-sm transition flex items-center justify-center gap-1.5">
+                        <i class="fa-solid fa-camera"></i> 사진 복습 퀴즈
+                    </button>
+                    <button type="button" id="review-subtab-pdf" onclick="switchReviewSubTab('pdf')" class="py-2 text-xs font-semibold rounded-xl text-slate-500 hover:text-slate-700 transition flex items-center justify-center gap-1.5">
+                        <i class="fa-solid fa-file-pdf"></i> 기출 문제 퀴즈
+                    </button>
+                </div>
+
+                <!-- 서브탭 1: 사진 복습 퀴즈 -->
+                <div id="review-panel-photo" class="bg-indigo-50/70 border border-indigo-100 rounded-2xl p-4 md:p-6 space-y-4">
+                    <div>
+                        <h2 class="text-sm md:text-base font-bold text-indigo-900 flex items-center gap-1.5">
+                            <i class="fa-solid fa-camera-retro text-indigo-600"></i> 오늘 공부한 페이지 복습 퀴즈
+                        </h2>
+                        <p class="text-xs text-indigo-700/80 mt-1">교재나 노트 사진을 찍어 올리면 핵심 내용을 바탕으로 간단한 퀴즈를 만들어 드려요.</p>
+                    </div>
+
+                    <div class="bg-white border-2 border-dashed border-indigo-200 rounded-2xl p-4 text-center space-y-3">
+                        <input type="file" id="review-photo-input" accept="image/*" capture="environment" class="hidden" onchange="handleReviewPhotoChange(event)">
+                        <div id="review-preview-wrap" class="hidden">
+                            <img id="review-photo-preview" src="" alt="복습 사진 미리보기" class="max-h-64 mx-auto rounded-xl object-contain border border-slate-100">
+                        </div>
+                        <div id="review-upload-placeholder" class="py-4">
+                            <div class="w-12 h-12 rounded-full bg-indigo-50 text-indigo-600 flex items-center justify-center mx-auto mb-2 text-lg">
+                                <i class="fa-solid fa-image"></i>
+                            </div>
+                            <p class="text-xs font-semibold text-slate-700">사진을 촬영하거나 갤러리에서 선택해 주세요</p>
+                            <p class="text-[11px] text-slate-400 mt-0.5">글씨가 선명하게 보일수록 퀴즈 정확도가 올라갑니다.</p>
+                        </div>
+                        <div class="flex flex-wrap justify-center gap-2">
+                            <button type="button" onclick="document.getElementById('review-photo-input').click()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition flex items-center gap-1.5">
+                                <i class="fa-solid fa-camera"></i> 사진 올리기
+                            </button>
+                            <button type="button" id="generate-quiz-btn" onclick="generateReviewQuiz()" disabled class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-300 text-white text-xs font-bold transition flex items-center gap-1.5">
+                                <i class="fa-solid fa-wand-magic-sparkles"></i> 퀴즈 생성
+                            </button>
+                        </div>
+                    </div>
+
+                    <div id="review-quiz-loading" class="hidden bg-white rounded-2xl p-6 text-center border border-indigo-100">
+                        <i class="fa-solid fa-spinner fa-spin text-indigo-600 text-xl mb-2"></i>
+                        <p class="text-xs font-semibold text-slate-700">사진 속 학습 내용을 분석해 퀴즈를 만들고 있어요...</p>
+                    </div>
+
+                    <div id="review-quiz-error" class="hidden bg-rose-50 border border-rose-200 text-rose-700 rounded-2xl p-3.5 text-xs font-medium"></div>
+
+                    <div id="review-quiz-container" class="space-y-3"></div>
+
+                    <div id="review-quiz-result" class="hidden bg-white border border-indigo-200 rounded-2xl p-4 flex items-center justify-between gap-3">
+                        <div>
+                            <p class="text-[11px] font-semibold text-indigo-500">복습 퀴즈 결과</p>
+                            <p id="review-score-text" class="text-base font-bold text-slate-900 mt-0.5">0 / 0 정답</p>
+                        </div>
+                        <button type="button" onclick="resetReviewQuiz()" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition">
+                            다시 풀기
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 서브탭 2: 기출 문제 퀴즈 (PDF 업로드) -->
+                <div id="review-panel-pdf" class="hidden bg-violet-50/70 border border-violet-100 rounded-2xl p-4 md:p-6 space-y-4">
+                    <div>
+                        <h2 class="text-sm md:text-base font-bold text-violet-950 flex items-center gap-1.5">
+                            <i class="fa-solid fa-file-pdf text-violet-600"></i> PDF 기출 문제 퀴즈
+                        </h2>
+                        <p class="text-xs text-violet-800/80 mt-1">기출 문제 PDF 파일을 올리면 문제와 선택지를 퀴즈 형태로 변환해 바로 풀어볼 수 있어요.</p>
+                    </div>
+
+                    <div class="bg-white border-2 border-dashed border-violet-200 rounded-2xl p-4 text-center space-y-3">
+                        <input type="file" id="pdf-quiz-input" accept="application/pdf,.pdf,image/*" class="hidden" onchange="handlePdfQuizChange(event)">
+                        <div class="py-3 space-y-1.5">
+                            <div class="w-12 h-12 rounded-full bg-violet-50 text-violet-600 flex items-center justify-center mx-auto text-lg">
+                                <i class="fa-solid fa-file-arrow-up"></i>
+                            </div>
+                            <p id="pdf-file-name" class="text-xs font-semibold text-slate-700">PDF 또는 이미지 기출 문제 파일을 선택해 주세요</p>
+                            <p id="pdf-file-meta" class="text-[11px] text-slate-400">최대 15MB 권장 · PDF 및 이미지(JPG, PNG 등) 기출 문제를 자동 정리합니다.</p>
+                        </div>
+                        <div class="flex flex-wrap justify-center gap-2">
+                            <button type="button" onclick="document.getElementById('pdf-quiz-input').click()" class="px-4 py-2 rounded-xl bg-violet-600 hover:bg-violet-700 text-white text-xs font-bold transition flex items-center gap-1.5">
+                                <i class="fa-solid fa-folder-open"></i> 파일 업로드
+                            </button>
+                            <button type="button" id="generate-pdf-quiz-btn" onclick="generatePdfQuiz()" disabled class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-300 text-white text-xs font-bold transition flex items-center gap-1.5">
+                                <i class="fa-solid fa-bolt"></i> 기출 퀴즈 만들기
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Gemini API 키 설정 (미리보기/외부 호스팅용) -->
+                    <div class="bg-white border border-violet-100 rounded-2xl p-3 space-y-2">
+                        <div class="flex items-center justify-between gap-2">
+                            <label for="gemini-api-key-input" class="text-[11px] font-bold text-slate-700">Gemini API 키 (브라우저 저장)</label>
+                            <button type="button" onclick="clearGeminiApiKey()" class="text-[10px] font-semibold text-slate-400 hover:text-rose-500 transition">삭제</button>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <input type="password" id="gemini-api-key-input" oninput="saveGeminiApiKey(this.value)" placeholder="AIza... (미리보기 환경에 키가 없을 때 입력)" class="flex-1 min-w-0 bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 text-xs text-slate-800 outline-none focus:border-violet-400">
+                            <button type="button" onclick="toggleGeminiApiKeyVisibility()" class="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 text-[11px] font-semibold transition shrink-0">보기</button>
+                        </div>
+                    </div>
+
+                    <div id="pdf-quiz-loading" class="hidden bg-white rounded-2xl p-6 text-center border border-violet-100">
+                        <i class="fa-solid fa-spinner fa-spin text-violet-600 text-xl mb-2"></i>
+                        <p class="text-xs font-semibold text-slate-700">PDF 기출 문제를 읽고 퀴즈 형태로 구성하고 있어요...</p>
+                    </div>
+
+                    <div id="pdf-quiz-error" class="hidden bg-rose-50 border border-rose-200 text-rose-700 rounded-2xl p-3.5 text-xs font-medium"></div>
+
+                    <div id="pdf-quiz-container" class="space-y-3"></div>
+
+                    <div id="pdf-quiz-result" class="hidden bg-white border border-violet-200 rounded-2xl p-4 flex items-center justify-between gap-3">
+                        <div>
+                            <p class="text-[11px] font-semibold text-violet-600">기출 문제 퀴즈 결과</p>
+                            <p id="pdf-score-text" class="text-base font-bold text-slate-900 mt-0.5">0 / 0 정답</p>
+                        </div>
+                        <button type="button" onclick="resetPdfQuiz()" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition">
+                            다시 풀기
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+        </main>
+
+        <!-- 하단 네비게이션 바 (모바일 전용, 태블릿/PC는 상단 탭 사용) -->
+        <nav class="md:hidden fixed bottom-0 w-full max-w-md bg-white/95 backdrop-blur-md border-t border-slate-100 px-3 py-1.5 flex justify-around items-center z-30">
+            <button onclick="switchTab('planner')" id="nav-planner" class="flex flex-col items-center gap-0.5 text-indigo-600 p-1 rounded-xl transition">
+                <i class="fa-solid fa-calendar-check text-base"></i>
+                <span class="text-[10px] font-semibold">플래너</span>
+            </button>
+            <button onclick="switchTab('calendar')" id="nav-calendar" class="flex flex-col items-center gap-0.5 text-slate-400 hover:text-slate-600 p-1 rounded-xl transition">
+                <i class="fa-regular fa-calendar-days text-base"></i>
+                <span class="text-[10px] font-medium">달력</span>
+            </button>
+            <button onclick="switchTab('timer')" id="nav-timer" class="flex flex-col items-center gap-0.5 text-slate-400 hover:text-slate-600 p-1 rounded-xl transition">
+                <i class="fa-solid fa-stopwatch text-base"></i>
+                <span class="text-[10px] font-medium">타이머</span>
+            </button>
+            <button onclick="switchTab('review')" id="nav-review" class="flex flex-col items-center gap-0.5 text-slate-400 hover:text-slate-600 p-1 rounded-xl transition">
+                <i class="fa-solid fa-camera-retro text-base"></i>
+                <span class="text-[10px] font-medium">복습</span>
+            </button>
+        </nav>
+
+        <!-- 설정 / D-Day 모달 -->
+        <div id="settings-modal" class="hidden fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-sm flex items-end sm:items-center justify-center p-4">
+            <div class="bg-white w-full max-w-sm rounded-3xl p-6 shadow-2xl fade-in">
+                <div class="flex justify-between items-center mb-4">
+                    <h3 class="text-base font-bold text-slate-800">목표 D-Day 설정</h3>
+                    <button onclick="closeSettingsModal()" class="text-slate-400 hover:text-slate-600 w-8 h-8 rounded-full flex items-center justify-center">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+                <div class="space-y-3">
+                    <div>
+                        <label class="block text-xs font-medium text-slate-600 mb-1">목표 이름</label>
+                        <input type="text" id="dday-title-input" placeholder="예: 기말고사, 정보처리기사" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm outline-none focus:border-indigo-400">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-600 mb-1">목표 날짜</label>
+                        <input type="date" id="dday-date-input" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm outline-none focus:border-indigo-400">
+                    </div>
+                </div>
+                <div class="flex gap-2 mt-6">
+                    <button onclick="clearDday()" class="flex-1 py-2.5 rounded-xl bg-slate-100 text-slate-600 text-sm font-medium hover:bg-slate-200 transition">초기화</button>
+                    <button onclick="saveDday()" class="flex-1 py-2.5 rounded-xl bg-indigo-600 text-white text-sm font-semibold hover:bg-indigo-700 transition">저장</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 계정 로그인 / 회원가입 모달 -->
+        <div id="account-modal" class="hidden fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-sm flex items-end sm:items-center justify-center p-4">
+            <div class="bg-white w-full max-w-sm rounded-3xl p-6 shadow-2xl fade-in">
+                <div class="flex justify-between items-center mb-3">
+                    <h3 class="text-base font-bold text-slate-800">계정 동기화</h3>
+                    <button type="button" onclick="closeAccountModal()" class="text-slate-400 hover:text-slate-600 w-8 h-8 rounded-full flex items-center justify-center">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+                <p id="account-status-desc" class="text-xs text-slate-500 mb-4">이메일로 로그인하면 다른 기기나 브라우저에서도 같은 플래너를 볼 수 있어요.</p>
+                <div id="account-signed-out-view" class="space-y-3">
+                    <div>
+                        <label class="block text-xs font-medium text-slate-600 mb-1">이메일</label>
+                        <input type="email" id="auth-email-input" placeholder="you@example.com" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm outline-none focus:border-indigo-400">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-600 mb-1">비밀번호 (6자 이상)</label>
+                        <input type="password" id="auth-password-input" placeholder="••••••••" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm outline-none focus:border-indigo-400">
+                    </div>
+                    <p id="auth-error-msg" class="text-xs text-rose-500 hidden"></p>
+                    <div class="flex gap-2 pt-2">
+                        <button type="button" onclick="handleAccountSignUp()" class="flex-1 py-2.5 rounded-xl bg-slate-100 text-slate-700 text-sm font-semibold hover:bg-slate-200 transition">회원가입</button>
+                        <button type="button" onclick="handleAccountSignIn()" class="flex-1 py-2.5 rounded-xl bg-indigo-600 text-white text-sm font-semibold hover:bg-indigo-700 transition">로그인</button>
+                    </div>
+                </div>
+                <div id="account-signed-in-view" class="hidden space-y-4">
+                    <div class="bg-indigo-50 border border-indigo-100 rounded-2xl p-3.5">
+                        <p class="text-[11px] text-indigo-500 font-semibold">로그인된 계정</p>
+                        <p id="signed-in-email" class="text-sm font-bold text-indigo-900 mt-0.5 break-all"></p>
+                    </div>
+                    <button type="button" onclick="handleAccountSignOut()" class="w-full py-2.5 rounded-xl bg-rose-50 text-rose-600 text-sm font-semibold hover:bg-rose-100 transition">로그아웃</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 토스트 메시지 (alert 대체) -->
+        <div id="toast" class="fixed top-6 left-1/2 -translate-x-1/2 bg-slate-800 text-white text-xs font-medium px-4 py-2.5 rounded-full shadow-lg opacity-0 pointer-events-none transition-all duration-300 z-50">
+            저장되었습니다.
+        </div>
+
+        <!-- 100% 달성 폭죽 캔버스 -->
+        <canvas id="fireworks-canvas" class="fixed inset-0 w-full h-full pointer-events-none z-50 hidden"></canvas>
+
+    </div>
+
+    <script>
+        // --- 상태 관리 및 초기화 ---
+        const STORAGE_KEY_BASE = 'mobile_study_planner_data_v1';
+        const PERSONAL_USER_KEY = 'mobile_study_planner_user_id_v1';
+        const GEMINI_API_KEY_STORAGE = 'mobile_study_planner_gemini_key_v1';
+        let currentDateStr = getTodayStr();
+        let timerInterval = null;
+        let isTimerRunning = false;
+        let timerSeconds = 0;
+        let celebrated100Dates = new Set();
+        let fireworksAnimationId = null;
+        let isApplyingCloudSnapshot = false;
+        let cloudSyncReady = false;
+        let cloudDb = null;
+        let cloudDocRef = null;
+        let cloudSaveTimer = null;
+
+        // 달력/오버뷰 상태 관리
+        let currentOverviewTab = 'month';
+        let selectedDateRange = [];
+        let isDraggingCalendar = false;
+        let dragStartDateStr = null;
+        let dragEndDateStr = null;
+
+        function getPersonalUserKey() {
+            try {
+                let uid = localStorage.getItem(PERSONAL_USER_KEY);
+                if (!uid) {
+                    uid = 'user_' + Math.random().toString(36).slice(2, 12) + '_' + Date.now().toString(36);
+                    localStorage.setItem(PERSONAL_USER_KEY, uid);
+                }
+                return uid;
+            } catch (e) {
+                return 'default_personal_user';
+            }
+        }
+
+        const STORAGE_KEY = `${STORAGE_KEY_BASE}_${getPersonalUserKey()}`;
+
+        // 기본 데이터 구조
+        let appData = {
+            tasks: {},     // { 'YYYY-MM-DD': [ { id, subject, color, text, target, done } ] }
+            books: {},     // { 'YYYY-MM-DD': [ { id, name, startPage, endPage, hours, checkedHours: [] } ] }
+            studyTime: {}, // { 'YYYY-MM-DD': seconds }
+            memos: {},     // { 'YYYY-MM-DD': '메모 내용' }
+            monthlyTodos: {}, // { 'YYYY-MM': [ { id, text, done } ] }
+            monthlyGoals: {}, // { 'YYYY-MM': '이번 달 목표' }
+            dday: { title: '', date: '' }
+        };
+
+        // 오늘 날짜 문자열 반환 (YYYY-MM-DD)
+        function getTodayStr(dateObj = new Date()) {
+            const y = dateObj.getFullYear();
+            const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+            const d = String(dateObj.getDate()).padStart(2, '0');
+            return `${y}-${m}-${d}`;
+        }
+
+        function normalizeAppData(parsed) {
+            if (!parsed || typeof parsed !== 'object') return;
+            appData = {
+                tasks: parsed.tasks || {},
+                books: parsed.books || {},
+                studyTime: parsed.studyTime || {},
+                memos: parsed.memos || {},
+                monthlyTodos: parsed.monthlyTodos || {},
+                monthlyGoals: parsed.monthlyGoals || {},
+                dday: parsed.dday || { title: '', date: '' }
+            };
+        }
+
+        // 로컬 스토리지 불러오기
+        function loadData() {
+            try {
+                const saved = localStorage.getItem(STORAGE_KEY);
+                if (saved) {
+                    normalizeAppData(JSON.parse(saved));
+                }
+            } catch (e) {
+                console.error('데이터 불러오기 실패:', e);
+            }
+        }
+
+        // 로컬 + 클라우드 저장하기
+        function saveData() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
+            } catch (e) {
+                console.error('데이터 저장 실패:', e);
+            }
+            if (isApplyingCloudSnapshot || !cloudSyncReady || !cloudDocRef) return;
+            clearTimeout(cloudSaveTimer);
+            cloudSaveTimer = setTimeout(() => {
+                window.__savePlannerToCloud && window.__savePlannerToCloud(appData);
+            }, 350);
+        }
+
+        function applyRemotePlannerData(remoteData) {
+            if (!remoteData || typeof remoteData !== 'object') return;
+            isApplyingCloudSnapshot = true;
+            try {
+                normalizeAppData(remoteData);
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
+                currentDateStr = getTodayStr();
+                renderDday();
+                updateHeaderMonth(new Date());
+                renderDateStrip();
+                renderTasks();
+                updateStudyTimeDisplay();
+                if (!document.getElementById('tab-calendar').classList.contains('hidden')) {
+                    if (currentOverviewTab === 'week') {
+                        renderWeeklyOverview();
+                    } else {
+                        renderMonthlyOverview();
+                    }
+                }
+            } finally {
+                isApplyingCloudSnapshot = false;
+            }
+        }
+
+        // 토스트 알림 띄우기
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            toast.textContent = msg;
+            toast.classList.remove('opacity-0', '-translate-y-2');
+            toast.classList.add('opacity-100', 'translate-y-0');
+            setTimeout(() => {
+                toast.classList.remove('opacity-100', 'translate-y-0');
+                toast.classList.add('opacity-0', '-translate-y-2');
+            }, 2000);
+        }
+
+        // --- 주간 날짜 스트립 렌더링 ---
+        function getWeekDates(baseDateStr = currentDateStr) {
+            const [y, m, d] = baseDateStr.split('-').map(Number);
+            const baseDate = new Date(y, m - 1, d);
+            const sunday = new Date(baseDate);
+            sunday.setDate(baseDate.getDate() - baseDate.getDay());
+
+            const dates = [];
+            for (let i = 0; i < 7; i++) {
+                const dayObj = new Date(sunday);
+                dayObj.setDate(sunday.getDate() + i);
+                dates.push(dayObj);
+            }
+            return dates;
+        }
+
+        function updateWeeklyProgress() {
+            const weekDates = getWeekDates(currentDateStr);
+            const weekDateStrs = weekDates.map(d => getTodayStr(d));
+            let totalTasks = 0;
+            let completedTasks = 0;
+
+            weekDateStrs.forEach(dateStr => {
+                const tasks = appData.tasks[dateStr] || [];
+                totalTasks += tasks.length;
+                completedTasks += tasks.filter(t => t.done).length;
+            });
+
+            const rangeRegex = /(\d+)\s*~\s*(\d+)\s*페이지?/;
+            const weeklyPageGoals = [];
+            const dailyPageLogs = [];
+
+            weekDateStrs.forEach(dateStr => {
+                const tasks = appData.tasks[dateStr] || [];
+                tasks.forEach(task => {
+                    const match = (task.text || '').match(rangeRegex);
+                    if (!match) return;
+                    const start = parseInt(match[1], 10);
+                    const end = parseInt(match[2], 10);
+                    if (isNaN(start) || isNaN(end) || end < start) return;
+
+                    const subjectKey = (task.subject || '').trim();
+                    const label = (task.text || '').replace(rangeRegex, '').trim();
+                    const entry = { dateStr, subjectKey, label, start, end, done: !!task.done };
+
+                    if (task.isWeeklyGoal) {
+                        weeklyPageGoals.push(entry);
+                    } else {
+                        dailyPageLogs.push(entry);
+                    }
+                });
+            });
+
+            let pageGoalTotalUnits = 0;
+            let pageGoalCompletedUnits = 0;
+
+            weeklyPageGoals.forEach(goal => {
+                const goalPages = new Set();
+                for (let p = goal.start; p <= goal.end; p++) goalPages.add(p);
+
+                const matchedLogs = dailyPageLogs.filter(log => {
+                    const sameSubject = !goal.subjectKey || goal.subjectKey === '기타' || log.subjectKey === goal.subjectKey;
+                    const sameLabel = !goal.label || !log.label || log.label.includes(goal.label) || goal.label.includes(log.label);
+                    return sameSubject && sameLabel;
+                });
+
+                const donePages = new Set();
+                matchedLogs.forEach(log => {
+                    const start = Math.max(goal.start, log.start);
+                    const end = Math.min(goal.end, log.end);
+                    for (let p = start; p <= end; p++) donePages.add(p);
+                });
+
+                const totalLen = goalPages.size;
+                const remainingLen = Math.max(0, totalLen - donePages.size);
+                const doneLen = goal.done ? totalLen : (totalLen - remainingLen);
+
+                pageGoalTotalUnits += totalLen;
+                pageGoalCompletedUnits += doneLen;
+            });
+
+            const combinedTotal = totalTasks + pageGoalTotalUnits;
+            const combinedCompleted = completedTasks + pageGoalCompletedUnits;
+            const percent = combinedTotal === 0 ? 0 : Math.round((combinedCompleted / combinedTotal) * 100);
+
+            const barEl = document.getElementById('weekly-progress-bar');
+            const textEl = document.getElementById('weekly-progress-text');
+
+            if (barEl) barEl.style.width = `${percent}%`;
+            if (textEl) textEl.textContent = `${percent}%`;
+        }
+
+        function renderDateStrip() {
+            const container = document.getElementById('date-strip');
+            container.innerHTML = '';
+            const dayNames = ['일', '월', '화', '수', '목', '금', '토'];
+            const todayStr = getTodayStr();
+            const weekDates = getWeekDates(currentDateStr);
+
+            weekDates.forEach(d => {
+                const dateStr = getTodayStr(d);
+                const isSelected = dateStr === currentDateStr;
+                const isToday = dateStr === todayStr;
+
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = `flex flex-col items-center justify-center flex-1 h-11 md:h-16 rounded-xl md:rounded-2xl transition ${
+                    isSelected 
+                        ? 'bg-indigo-600 text-white shadow-md shadow-indigo-200' 
+                        : 'bg-white text-slate-600 hover:bg-slate-50 border border-transparent hover:border-slate-200'
+                }`;
+                
+                btn.innerHTML = `
+                    <span class="text-[9px] md:text-xs font-medium leading-none ${isSelected ? 'text-indigo-200' : (d.getDay() === 0 ? 'text-rose-400' : (d.getDay() === 6 ? 'text-blue-400' : 'text-slate-400'))}">${dayNames[d.getDay()]}</span>
+                    <span class="text-xs md:text-base font-bold mt-0.5 leading-none">${d.getDate()}</span>
+                    ${isToday && !isSelected ? '<span class="w-1 h-1 rounded-full bg-indigo-500 mt-0.5"></span>' : ''}
+                `;
+
+                btn.onclick = () => {
+                    currentDateStr = dateStr;
+                    updateHeaderMonth(d);
+                    renderDateStrip();
+                    renderTasks();
+                    updateStudyTimeDisplay();
+                };
+
+                container.appendChild(btn);
+            });
+
+            updateWeeklyProgress();
+        }
+
+        function updateHeaderMonth(dateObj) {
+            document.getElementById('header-month').textContent = `${dateObj.getFullYear()}년 ${dateObj.getMonth() + 1}월`;
+        }
+
+        // --- 할 일(Task) 관리 ---
+        function renderTasks() {
+            const listEl = document.getElementById('task-list');
+            const emptyEl = document.getElementById('empty-state');
+            const tasks = appData.tasks[currentDateStr] || [];
+            const now = Date.now();
+
+            listEl.innerHTML = '';
+
+            if (tasks.length === 0) {
+                emptyEl.classList.remove('hidden');
+                emptyEl.classList.add('flex');
+            } else {
+                emptyEl.classList.add('hidden');
+                emptyEl.classList.remove('flex');
+
+                tasks.forEach(task => {
+                    const hasPace = task.startPage && task.endPage && task.hours;
+                    let paceHtml = '';
+
+                    if (hasPace) {
+                        const totalPages = task.endPage - task.startPage + 1;
+                        const totalTargetMs = task.hours * 3600 * 1000;
+                        const pagesPerHour = totalPages / task.hours;
+                        const hasStarted = typeof task.startTime === 'number' && task.startTime > 0;
+
+                        let pacePercentExact = 0;
+                        let expectedPagesDone = 0;
+                        let expectedCurrentPage = task.startPage - 1;
+                        let timeRangeHtml = '';
+
+                        if (hasStarted) {
+                            const elapsedMs = Math.max(0, now - task.startTime);
+                            pacePercentExact = Math.min(100, (elapsedMs / totalTargetMs) * 100);
+                            expectedPagesDone = Math.min(totalPages, Math.floor((totalPages * pacePercentExact) / 100));
+                            expectedCurrentPage = expectedPagesDone > 0 ? task.startPage + expectedPagesDone - 1 : task.startPage - 1;
+                            const endTime = task.startTime + totalTargetMs;
+                            timeRangeHtml = `
+                                <div class="flex items-center justify-between text-[11px] bg-indigo-50/70 border border-indigo-100 rounded-xl px-3 py-1.5 text-indigo-800">
+                                    <span class="font-medium"><i class="fa-regular fa-clock mr-1"></i>${formatClockTime(task.startTime)} ~ ${formatClockTime(endTime)}</span>
+                                    <button onclick="resetTaskStartTime('${task.id}')" class="text-[10px] font-semibold text-indigo-600 hover:text-indigo-800 underline">재설정</button>
+                                </div>
+                            `;
+                        }
+
+                        const pacePercentDisplay = pacePercentExact.toFixed(1);
+
+                        paceHtml = `
+                            <div class="mt-3 pt-3 border-t border-slate-100 space-y-2.5">
+                                <p class="text-[11px] text-slate-500">
+                                    ${task.startPage}p ~ ${task.endPage}p (총 <strong class="text-slate-700">${totalPages}p</strong> · 목표 <strong class="text-indigo-600">${task.hours}시간</strong> / 시간당 약 ${Math.ceil(pagesPerHour)}p)
+                                </p>
+                                ${hasStarted ? timeRangeHtml : `
+                                    <button onclick="startTaskStudy('${task.id}')" class="w-full py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-[0.98] text-white text-xs font-semibold shadow-sm flex items-center justify-center gap-1.5 transition">
+                                        <i class="fa-solid fa-play text-[10px]"></i> 공부 시작
+                                    </button>
+                                `}
+                                <div class="space-y-1">
+                                    <div class="flex justify-between items-end text-[11px]">
+                                        <span class="font-semibold text-indigo-700 flex items-center gap-1">
+                                            <i class="fa-solid fa-gauge-high"></i> 목표 페이스 (권장)
+                                        </span>
+                                        <span class="font-mono font-bold text-indigo-600 flex items-center gap-1.5">
+                                            <span>${pacePercentDisplay}%</span>
+                                            <span class="text-[11px] font-sans font-semibold text-indigo-700 bg-indigo-50 px-1.5 py-0.5 rounded-md border border-indigo-100">
+                                                ${hasStarted ? (expectedPagesDone > 0 ? `${expectedCurrentPage}p / ${task.endPage}p` : `${task.startPage}p 시작`) : `0p / ${task.endPage}p`}
+                                            </span>
+                                        </span>
+                                    </div>
+                                    <div class="w-full bg-indigo-50 rounded-full h-2.5 overflow-hidden border border-indigo-100/80">
+                                        <div class="bg-gradient-to-r from-indigo-500 to-violet-500 h-full rounded-full transition-all duration-300 ease-linear" style="width: ${pacePercentExact}%"></div>
+                                    </div>
+                                </div>
+                            </div>
+                        `;
+                    }
+
+                    const item = document.createElement('div');
+                    item.className = 'bg-white border border-slate-100 p-3.5 rounded-2xl shadow-sm hover:border-indigo-100 transition group';
+                    
+                    item.innerHTML = `
+                        <div class="flex items-center justify-between">
+                            <label class="flex items-center gap-3 flex-1 cursor-pointer min-w-0">
+                                <input type="checkbox" class="task-check w-5 h-5 rounded-md accent-indigo-600 cursor-pointer shrink-0" ${task.done ? 'checked' : ''} onchange="toggleTask('${task.id}')">
+                                <div class="flex-1 min-w-0">
+                                    <div class="flex items-center gap-1.5 mb-0.5">
+                                        <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md ${task.color}">${task.subject}</span>
+                                        ${task.target ? `<span class="text-[10px] text-slate-400 font-medium"><i class="fa-regular fa-clock mr-0.5"></i>${task.target}</span>` : ''}
+                                    </div>
+                                    <p class="task-text text-sm font-medium text-slate-800 truncate">${escapeHtml(task.text)}</p>
+                                </div>
+                            </label>
+                            <button onclick="deleteTask('${task.id}')" class="text-slate-300 hover:text-rose-500 p-2 rounded-lg transition shrink-0" title="삭제">
+                                <i class="fa-regular fa-trash-can text-sm"></i>
+                            </button>
+                        </div>
+                        ${paceHtml}
+                    `;
+                    listEl.appendChild(item);
+                });
+            }
+
+            updateProgress(tasks);
+        }
+
+        function updateProgress(tasks) {
+            const total = tasks.length;
+            const completed = tasks.filter(t => t.done).length;
+            const percent = total === 0 ? 0 : Math.round((completed / total) * 100);
+
+            document.getElementById('progress-percent').textContent = `${percent}%`;
+            document.getElementById('progress-count').textContent = `(${completed}/${total} 완료)`;
+            document.getElementById('progress-bar').style.width = `${percent}%`;
+            updateWeeklyProgress();
+
+            if (total > 0 && percent === 100) {
+                if (!celebrated100Dates.has(currentDateStr)) {
+                    celebrated100Dates.add(currentDateStr);
+                    launchFireworks();
+                    showToast('오늘 목표 100% 달성! 정말 멋져요! 🎉');
+                }
+            } else {
+                celebrated100Dates.delete(currentDateStr);
+            }
+        }
+
+        // --- 100% 달성 불꽃놀이 폭죽 효과 ---
+        function launchFireworks() {
+            const canvas = document.getElementById('fireworks-canvas');
+            if (!canvas) return;
+
+            const dpr = Math.min(window.devicePixelRatio || 1, 2);
+            const width = window.innerWidth;
+            const height = window.innerHeight;
+            canvas.width = width * dpr;
+            canvas.height = height * dpr;
+
+            const ctx = canvas.getContext('2d');
+            if (!ctx) return;
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+            canvas.classList.remove('hidden');
+            if (fireworksAnimationId) {
+                cancelAnimationFrame(fireworksAnimationId);
+                fireworksAnimationId = null;
+            }
+
+            const palette = ['#6366f1', '#ec4899', '#f59e0b', '#10b981', '#06b6d4', '#a855f7'];
+            const particles = [];
+
+            const spawnBurst = (cx, cy, count = 34) => {
+                for (let i = 0; i < count; i++) {
+                    const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.25;
+                    const speed = 2.2 + Math.random() * 5.2;
+                    particles.push({
+                        x: cx,
+                        y: cy,
+                        vx: Math.cos(angle) * speed,
+                        vy: Math.sin(angle) * speed - 0.8,
+                        size: 2.5 + Math.random() * 3.5,
+                        color: palette[Math.floor(Math.random() * palette.length)],
+                        alpha: 1,
+                        decay: 0.014 + Math.random() * 0.012,
+                        gravity: 0.09
+                    });
+                }
+            };
+
+            // 다발 폭죽 스케줄링 (총 약 2.2초)
+            spawnBurst(width * 0.5, height * 0.34, 42);
+            setTimeout(() => spawnBurst(width * 0.25, height * 0.28, 34), 260);
+            setTimeout(() => spawnBurst(width * 0.75, height * 0.30, 34), 480);
+            setTimeout(() => spawnBurst(width * 0.5, height * 0.24, 46), 820);
+
+            const startTime = performance.now();
+            const maxDuration = 2400;
+
+            const animate = (now) => {
+                ctx.clearRect(0, 0, width, height);
+
+                for (let i = particles.length - 1; i >= 0; i--) {
+                    const p = particles[i];
+                    p.x += p.vx;
+                    p.y += p.vy;
+                    p.vy += p.gravity;
+                    p.vx *= 0.985;
+                    p.alpha -= p.decay;
+
+                    if (p.alpha <= 0) {
+                        particles.splice(i, 1);
+                        continue;
+                    }
+
+                    ctx.save();
+                    ctx.globalAlpha = Math.max(0, p.alpha);
+                    ctx.fillStyle = p.color;
+                    ctx.beginPath();
+                    ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.restore();
+                }
+
+                if (now - startTime < maxDuration || particles.length > 0) {
+                    fireworksAnimationId = requestAnimationFrame(animate);
+                } else {
+                    ctx.clearRect(0, 0, width, height);
+                    canvas.classList.add('hidden');
+                    fireworksAnimationId = null;
+                }
+            };
+
+            fireworksAnimationId = requestAnimationFrame(animate);
+        }
+
+        // 할 일 추가
+        document.getElementById('quick-add-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const input = document.getElementById('task-input');
+            const targetInput = document.getElementById('task-target-time');
+            const startPageInput = document.getElementById('task-start-page');
+            const endPageInput = document.getElementById('task-end-page');
+            const hoursInput = document.getElementById('task-hours');
+            const subjectVal = document.getElementById('subject-select').value.split('|');
+
+            const text = input.value.trim();
+            if (!text) return;
+
+            const startPage = parseInt(startPageInput.value, 10);
+            const endPage = parseInt(endPageInput.value, 10);
+            const hours = parseInt(hoursInput.value, 10);
+
+            const hasAnyPaceInput = startPageInput.value || endPageInput.value || hoursInput.value;
+            if (hasAnyPaceInput) {
+                if (isNaN(startPage) || isNaN(endPage) || isNaN(hours) || hours < 1) {
+                    showToast('시작 p, 끝 p, 목표 시간을 모두 입력해 주세요.');
+                    return;
+                }
+                if (endPage < startPage) {
+                    showToast('끝 페이지는 시작 페이지보다 크거나 같아야 합니다.');
+                    return;
+                }
+            }
+
+            if (!appData.tasks[currentDateStr]) {
+                appData.tasks[currentDateStr] = [];
+            }
+
+            appData.tasks[currentDateStr].unshift({
+                id: Date.now().toString(),
+                subject: subjectVal[0],
+                color: subjectVal[1],
+                text: text,
+                target: targetInput.value.trim(),
+                startPage: hasAnyPaceInput ? startPage : null,
+                endPage: hasAnyPaceInput ? endPage : null,
+                hours: hasAnyPaceInput ? hours : null,
+                startTime: null,
+                done: false
+            });
+
+            input.value = '';
+            targetInput.value = '';
+            startPageInput.value = '';
+            endPageInput.value = '';
+            hoursInput.value = '';
+            saveData();
+            renderTasks();
+            showToast('학습 리스트에 추가되었어요!');
+        });
+
+        function startTaskStudy(id) {
+            const tasks = appData.tasks[currentDateStr] || [];
+            const task = tasks.find(t => t.id === id);
+            if (!task) return;
+            task.startTime = Date.now();
+            saveData();
+            renderTasks();
+
+            if (!isTimerRunning) {
+                toggleTimer();
+                showToast(`'${task.text}' 공부와 타이머가 함께 시작되었어요! 🔥`);
+            } else {
+                showToast(`'${task.text}' 공부를 시작했어요! 🔥`);
+            }
+        }
+
+        function resetTaskStartTime(id) {
+            const tasks = appData.tasks[currentDateStr] || [];
+            const task = tasks.find(t => t.id === id);
+            if (!task) return;
+            task.startTime = null;
+            saveData();
+            renderTasks();
+            showToast('시작 시각이 초기화되었습니다.');
+        }
+
+        function formatClockTime(timestamp) {
+            const d = new Date(timestamp);
+            return d.toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit', hour12: true });
+        }
+
+        function toggleTask(id) {
+            const tasks = appData.tasks[currentDateStr] || [];
+            const task = tasks.find(t => t.id === id);
+            if (task) {
+                task.done = !task.done;
+                saveData();
+                renderTasks();
+            }
+        }
+
+        function deleteTask(id) {
+            if (!appData.tasks[currentDateStr]) return;
+            appData.tasks[currentDateStr] = appData.tasks[currentDateStr].filter(t => t.id !== id);
+            saveData();
+            renderTasks();
+            showToast('삭제되었습니다.');
+        }
+
+        function clearCompletedTasks() {
+            const tasks = appData.tasks[currentDateStr] || [];
+            const hasCompleted = tasks.some(t => t.done);
+            if (!hasCompleted) {
+                showToast('삭제할 완료 항목이 없습니다.');
+                return;
+            }
+            appData.tasks[currentDateStr] = tasks.filter(t => !t.done);
+            saveData();
+            renderTasks();
+            showToast('완료된 항목을 정리했습니다.');
+        }
+
+        // --- 타이머 (스톱워치) 기능 ---
+        function formatTime(sec) {
+            const h = String(Math.floor(sec / 3600)).padStart(2, '0');
+            const m = String(Math.floor((sec % 3600) / 60)).padStart(2, '0');
+            const s = String(sec % 60).padStart(2, '0');
+            return `${h}:${m}:${s}`;
+        }
+
+        function updateStudyTimeDisplay() {
+            const savedSec = appData.studyTime[currentDateStr] || 0;
+            document.getElementById('total-study-time').textContent = formatTime(savedSec);
+            if (!isTimerRunning) {
+                timerSeconds = savedSec;
+                document.getElementById('timer-display').textContent = formatTime(timerSeconds);
+            }
+        }
+
+        function toggleTimer() {
+            const btn = document.getElementById('timer-toggle-btn');
+            const status = document.getElementById('timer-status');
+            const ring = document.getElementById('timer-ring');
+
+            if (isTimerRunning) {
+                clearInterval(timerInterval);
+                isTimerRunning = false;
+                btn.innerHTML = '<i class="fa-solid fa-play"></i> <span>계속</span>';
+                btn.classList.replace('bg-rose-500', 'bg-indigo-600');
+                btn.classList.replace('hover:bg-rose-600', 'hover:bg-indigo-700');
+                status.textContent = '일시정지됨';
+                ring.style.opacity = '0.2';
+                saveData();
+            } else {
+                const todayStr = getTodayStr();
+                currentDateStr = todayStr;
+                timerSeconds = appData.studyTime[todayStr] || 0;
+
+                isTimerRunning = true;
+                btn.innerHTML = '<i class="fa-solid fa-pause"></i> <span>정지</span>';
+                btn.classList.replace('bg-indigo-600', 'bg-rose-500');
+                btn.classList.replace('hover:bg-indigo-700', 'hover:bg-rose-600');
+                status.textContent = '열심히 집중 중... 🔥';
+                ring.style.opacity = '1';
+
+                timerInterval = setInterval(() => {
+                    timerSeconds++;
+                    appData.studyTime[todayStr] = timerSeconds;
+                    document.getElementById('timer-display').textContent = formatTime(timerSeconds);
+                    document.getElementById('total-study-time').textContent = formatTime(timerSeconds);
+                    ring.style.transform = `rotate(${(timerSeconds * 6) % 360}deg)`;
+
+                    if (timerSeconds % 10 === 0) {
+                        saveData();
+                    }
+                }, 1000);
+            }
+        }
+
+        function resetTimer() {
+            if (isTimerRunning) {
+                toggleTimer();
+            }
+            appData.studyTime[currentDateStr] = 0;
+            timerSeconds = 0;
+            document.getElementById('timer-display').textContent = '00:00:00';
+            document.getElementById('total-study-time').textContent = '00:00:00';
+            document.getElementById('timer-status').textContent = '대기 중';
+            document.getElementById('timer-ring').style.transform = 'rotate(0deg)';
+            saveData();
+            showToast('공부 시간이 초기화되었습니다.');
+        }
+
+        function completeTodayStudy() {
+            if (isTimerRunning) {
+                clearInterval(timerInterval);
+                isTimerRunning = false;
+                const btn = document.getElementById('timer-toggle-btn');
+                const ring = document.getElementById('timer-ring');
+                btn.innerHTML = '<i class="fa-solid fa-play"></i> <span>시작</span>';
+                btn.classList.replace('bg-rose-500', 'bg-indigo-600');
+                btn.classList.replace('hover:bg-rose-600', 'hover:bg-indigo-700');
+                ring.style.opacity = '0.2';
+            }
+
+            const savedSec = Math.max(appData.studyTime[currentDateStr] || 0, timerSeconds);
+            appData.studyTime[currentDateStr] = savedSec;
+            timerSeconds = savedSec;
+            document.getElementById('timer-display').textContent = formatTime(savedSec);
+            document.getElementById('total-study-time').textContent = formatTime(savedSec);
+            document.getElementById('timer-status').textContent = '오늘의 공부 저장 완료!';
+            saveData();
+            showToast(`${currentDateStr} 공부 시간(${formatTime(savedSec)})이 저장되었어요!`);
+        }
+
+        // --- 탭 전환 (모바일 하단 + 태블릿/PC 상단 동기화) ---
+        function switchTab(tabName) {
+            ['planner', 'calendar', 'timer', 'review'].forEach(t => {
+                document.getElementById(`tab-${t}`).classList.add('hidden');
+
+                const mobileNav = document.getElementById(`nav-${t}`);
+                if (mobileNav) {
+                    mobileNav.classList.remove('text-indigo-600');
+                    mobileNav.classList.add('text-slate-400');
+                }
+
+                const desktopNav = document.getElementById(`desktop-nav-${t}`);
+                if (desktopNav) {
+                    desktopNav.classList.remove('bg-white', 'text-indigo-600', 'shadow-sm', 'font-bold');
+                    desktopNav.classList.add('text-slate-500', 'font-semibold');
+                }
+            });
+
+            document.getElementById(`tab-${tabName}`).classList.remove('hidden');
+
+            const activeMobileNav = document.getElementById(`nav-${tabName}`);
+            if (activeMobileNav) {
+                activeMobileNav.classList.remove('text-slate-400');
+                activeMobileNav.classList.add('text-indigo-600');
+            }
+
+            const activeDesktopNav = document.getElementById(`desktop-nav-${tabName}`);
+            if (activeDesktopNav) {
+                activeDesktopNav.classList.remove('text-slate-500', 'font-semibold');
+                activeDesktopNav.classList.add('bg-white', 'text-indigo-600', 'shadow-sm', 'font-bold');
+            }
+
+            if (tabName === 'timer') {
+                updateStudyTimeDisplay();
+            } else if (tabName === 'calendar') {
+                switchOverviewTab(currentOverviewTab);
+            }
+        }
+
+        function openSettingsModal() {
+            document.getElementById('dday-title-input').value = appData.dday?.title || '';
+            document.getElementById('dday-date-input').value = appData.dday?.date || '';
+            document.getElementById('settings-modal').classList.remove('hidden');
+        }
+
+        function closeSettingsModal() {
+            document.getElementById('settings-modal').classList.add('hidden');
+        }
+
+        function openAccountModal() {
+            document.getElementById('auth-error-msg').classList.add('hidden');
+            document.getElementById('account-modal').classList.remove('hidden');
+        }
+
+        function closeAccountModal() {
+            document.getElementById('account-modal').classList.add('hidden');
+        }
+
+        function updateAccountUI(user) {
+            const label = document.getElementById('account-label');
+            const signedOutView = document.getElementById('account-signed-out-view');
+            const signedInView = document.getElementById('account-signed-in-view');
+            const emailEl = document.getElementById('signed-in-email');
+            const descEl = document.getElementById('account-status-desc');
+
+            if (user && !user.isAnonymous && user.email) {
+                if (label) label.textContent = user.email.split('@')[0];
+                if (emailEl) emailEl.textContent = user.email;
+                if (descEl) descEl.textContent = '계정 클라우드에 자동 저장 중입니다.';
+                if (signedOutView) signedOutView.classList.add('hidden');
+                if (signedInView) signedInView.classList.remove('hidden');
+            } else {
+                if (label) label.textContent = '로그인';
+                if (descEl) descEl.textContent = '이메일로 로그인하면 다른 기기나 브라우저에서도 같은 플래너를 볼 수 있어요.';
+                if (signedOutView) signedOutView.classList.remove('hidden');
+                if (signedInView) signedInView.classList.add('hidden');
+            }
+        }
+
+        function showAuthError(message) {
+            const el = document.getElementById('auth-error-msg');
+            el.textContent = message;
+            el.classList.remove('hidden');
+        }
+
+        async function handleAccountSignIn() {
+            const email = document.getElementById('auth-email-input').value.trim();
+            const password = document.getElementById('auth-password-input').value;
+            if (!email || !password) {
+                showAuthError('이메일과 비밀번호를 입력해 주세요.');
+                return;
+            }
+            if (!window.__authSignIn) {
+                showAuthError('클라우드 인증 설정이 아직 연결되지 않았습니다.');
+                return;
+            }
+            try {
+                await window.__authSignIn(email, password);
+                closeAccountModal();
+                showToast('로그인되었어요! 플래너를 불러옵니다.');
+            } catch (err) {
+                showAuthError('로그인에 실패했습니다. 이메일과 비밀번호를 확인해 주세요.');
+            }
+        }
+
+        async function handleAccountSignUp() {
+            const email = document.getElementById('auth-email-input').value.trim();
+            const password = document.getElementById('auth-password-input').value;
+            if (!email || password.length < 6) {
+                showAuthError('이메일과 6자 이상의 비밀번호를 입력해 주세요.');
+                return;
+            }
+            if (!window.__authSignUp) {
+                showAuthError('클라우드 인증 설정이 아직 연결되지 않았습니다.');
+                return;
+            }
+            try {
+                await window.__authSignUp(email, password);
+                closeAccountModal();
+                showToast('회원가입 및 로그인이 완료되었어요!');
+            } catch (err) {
+                showAuthError('회원가입에 실패했습니다. 이미 가입된 이메일인지 확인해 주세요.');
+            }
+        }
+
+        async function handleAccountSignOut() {
+            if (!window.__authSignOut) return;
+            try {
+                await window.__authSignOut();
+                closeAccountModal();
+                showToast('로그아웃되었습니다.');
+            } catch (err) {
+                showAuthError('로그아웃 중 오류가 발생했습니다.');
+            }
+        }
+
+        function switchOverviewTab(tab) {
+            currentOverviewTab = tab;
+            const weekBtn = document.getElementById('overview-tab-week');
+            const monthBtn = document.getElementById('overview-tab-month');
+            const activeClass = ['bg-white', 'text-indigo-600', 'shadow-sm', 'font-bold'];
+            const inactiveClass = ['text-slate-500', 'hover:text-slate-700', 'font-semibold'];
+
+            if (weekBtn && monthBtn) {
+                if (tab === 'week') {
+                    weekBtn.classList.remove(...inactiveClass);
+                    weekBtn.classList.add(...activeClass);
+                    monthBtn.classList.remove(...activeClass);
+                    monthBtn.classList.add(...inactiveClass);
+                } else {
+                    monthBtn.classList.remove(...inactiveClass);
+                    monthBtn.classList.add(...activeClass);
+                    weekBtn.classList.remove(...activeClass);
+                    weekBtn.classList.add(...inactiveClass);
+                }
+            }
+
+            if (tab === 'week') {
+                renderWeeklyOverview();
+            } else {
+                renderMonthlyOverview();
+            }
+        }
+
+        function getDateRangeArray(startStr, endStr) {
+            if (!startStr || !endStr) return [];
+            const [sy, sm, sd] = startStr.split('-').map(Number);
+            const [ey, em, ed] = endStr.split('-').map(Number);
+            const start = new Date(sy, sm - 1, sd);
+            const end = new Date(ey, em - 1, ed);
+            if (start > end) {
+                const tmp = new Date(start);
+                start.setTime(end.getTime());
+                end.setTime(tmp.getTime());
+            }
+            const range = [];
+            const cur = new Date(start);
+            while (cur <= end) {
+                range.push(getTodayStr(cur));
+                cur.setDate(cur.getDate() + 1);
+            }
+            return range;
+        }
+
+        function selectDateFromOverview(dateStr) {
+            currentDateStr = dateStr;
+            selectedDateRange = [];
+            const [y, m, d] = dateStr.split('-').map(Number);
+            updateHeaderMonth(new Date(y, m - 1, d));
+            renderDateStrip();
+            renderTasks();
+            updateStudyTimeDisplay();
+            switchTab('planner');
+        }
+
+        function clearSelectedDateRange() {
+            selectedDateRange = [];
+            renderWeeklyOverview();
+        }
+
+        function renderWeeklyOverview() {
+            const container = document.getElementById('overview-content');
+            const [y, m] = currentDateStr.split('-').map(Number);
+            const firstDay = new Date(y, m - 1, 1);
+            const lastDate = new Date(y, m, 0).getDate();
+            const startDayOfWeek = firstDay.getDay();
+            const todayStr = getTodayStr();
+            document.getElementById('overview-title').textContent = `${y}년 ${m}월 플래너`;
+
+            const dayNames = ['일', '월', '화', '수', '목', '금', '토'];
+            let html = '';
+
+            if (selectedDateRange.length > 0) {
+                const first = selectedDateRange[0].slice(5).replace('-', '/');
+                const last = selectedDateRange[selectedDateRange.length - 1].slice(5).replace('-', '/');
+                html += `<p class="text-[11px] text-slate-400 text-center mb-2">선택한 날짜: <strong class="text-indigo-600">${first}${selectedDateRange.length > 1 ? ` ~ ${last}` : ''}</strong> (${selectedDateRange.length}일)</p>`;
+                html += '<div class="grid grid-cols-7 gap-1 text-center mb-1">';
+                dayNames.forEach((name, idx) => {
+                    html += `<div class="text-[10px] font-bold py-1 ${idx === 0 ? 'text-rose-400' : (idx === 6 ? 'text-blue-400' : 'text-slate-400')}">${name}</div>`;
+                });
+                html += '</div><div class="grid grid-cols-7 gap-1 select-none">';
+
+                selectedDateRange.forEach(dateStr => {
+                    const [dy, dm, dd] = dateStr.split('-').map(Number);
+                    const dateObj = new Date(dy, dm - 1, dd);
+                    const tasks = appData.tasks[dateStr] || [];
+                    const dotHtml = tasks.length > 0 ? '<span class="w-1.5 h-1.5 rounded-full mt-0.5 bg-white pointer-events-none"></span>' : '';
+
+                    html += `
+                        <button type="button" onclick="selectDateFromOverview('${dateStr}')" class="aspect-square rounded-xl flex flex-col items-center justify-center text-xs bg-indigo-500 text-white font-bold shadow-sm transition">
+                            <span class="text-[9px] font-medium text-indigo-100 leading-none mb-0.5">${dayNames[dateObj.getDay()]}</span>
+                            <span class="pointer-events-none leading-none">${dd}</span>
+                            ${dotHtml}
+                        </button>
+                    `;
+                });
+                html += '</div>';
+
+                html += `
+                    <div class="mt-3 space-y-2 max-w-xl mx-auto">
+                        <form onsubmit="addRangeTask(event)" class="flex items-center gap-2">
+                            <input type="text" id="range-task-input" placeholder="${first}${selectedDateRange.length > 1 ? ` ~ ${last}` : ''} 공통 목표 입력..." class="flex-1 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-800 outline-none focus:border-indigo-400" required>
+                            <button type="submit" class="px-3.5 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold shadow-sm hover:bg-indigo-700 transition shrink-0">
+                                추가
+                            </button>
+                        </form>
+                        <button type="button" onclick="clearSelectedDateRange()" class="w-full py-2 rounded-xl bg-slate-100 text-slate-600 text-xs font-semibold hover:bg-slate-200 transition">
+                            선택 해제 (${selectedDateRange.length}일)
+                        </button>
+                    </div>
+                `;
+                container.innerHTML = html;
+                return;
+            }
+
+            html = '<p class="text-[11px] text-slate-400 text-center mb-2">날짜를 <strong class="text-indigo-600">드래그</strong>하면 선택한 기간의 목표를 세울 수 있어요!</p>';
+            html += '<div class="grid grid-cols-7 gap-1 text-center mb-1">';
+            dayNames.forEach((name, idx) => {
+                html += `<div class="text-[10px] font-bold py-1 ${idx === 0 ? 'text-rose-400' : (idx === 6 ? 'text-blue-400' : 'text-slate-400')}">${name}</div>`;
+            });
+            html += '</div><div id="monthly-calendar-grid" class="grid grid-cols-7 gap-1 select-none touch-none">';
+
+            for (let i = 0; i < startDayOfWeek; i++) {
+                html += '<div></div>';
+            }
+
+            for (let day = 1; day <= lastDate; day++) {
+                const dateObj = new Date(y, m - 1, day);
+                const dateStr = getTodayStr(dateObj);
+                const tasks = appData.tasks[dateStr] || [];
+                const doneCount = tasks.filter(t => t.done).length;
+                const isSelected = dateStr === currentDateStr;
+                const isToday = dateStr === todayStr;
+
+                let dotHtml = '';
+                if (tasks.length > 0) {
+                    const allDone = doneCount === tasks.length;
+                    dotHtml = `<span class="w-1.5 h-1.5 rounded-full mt-0.5 ${allDone ? 'bg-emerald-500' : 'bg-indigo-500'}"></span>`;
+                }
+
+                html += `
+                    <button type="button" data-date="${dateStr}" class="calendar-day-cell aspect-square rounded-xl flex flex-col items-center justify-center text-xs transition ${
+                        isSelected
+                            ? 'bg-indigo-600 text-white font-bold shadow-sm'
+                            : (isToday ? 'bg-indigo-50 text-indigo-700 font-bold border border-indigo-200' : 'bg-slate-50 text-slate-700 hover:bg-indigo-50')
+                    }">
+                        <span class="pointer-events-none">${day}</span>
+                        ${isSelected && tasks.length > 0 ? '<span class="w-1.5 h-1.5 rounded-full mt-0.5 bg-white pointer-events-none"></span>' : dotHtml}
+                    </button>
+                `;
+            }
+            html += '</div>';
+            html += '<p class="text-[10px] text-slate-400 text-center mt-3">● 파란점: 진행 중 · ● 초록점: 모두 완료</p>';
+
+            container.innerHTML = html;
+
+            const grid = document.getElementById('monthly-calendar-grid');
+            if (!grid) return;
+
+            const highlightRange = () => {
+                if (!dragStartDateStr || !dragEndDateStr) return;
+                const range = getDateRangeArray(dragStartDateStr, dragEndDateStr);
+                grid.querySelectorAll('.calendar-day-cell').forEach(cell => {
+                    const dStr = cell.dataset.date;
+                    if (range.includes(dStr)) {
+                        cell.classList.add('bg-indigo-500', 'text-white', 'font-bold');
+                        cell.classList.remove('bg-slate-50', 'text-slate-700');
+                    } else {
+                        cell.classList.remove('bg-indigo-500', 'text-white', 'font-bold');
+                    }
+                });
+            };
+
+            const finishDrag = () => {
+                if (!isDraggingCalendar) return;
+                isDraggingCalendar = false;
+                if (dragStartDateStr && dragEndDateStr) {
+                    const range = getDateRangeArray(dragStartDateStr, dragEndDateStr);
+                    if (range.length > 1) {
+                        selectedDateRange = range;
+                        renderWeeklyOverview();
+                        showToast(`${range.length}일 기간의 목표를 세워보세요!`);
+                    } else {
+                        selectDateFromOverview(dragStartDateStr);
+                    }
+                }
+                dragStartDateStr = null;
+                dragEndDateStr = null;
+            };
+
+            grid.addEventListener('mousedown', (e) => {
+                const cell = e.target.closest('.calendar-day-cell');
+                if (!cell) return;
+                isDraggingCalendar = true;
+                dragStartDateStr = cell.dataset.date;
+                dragEndDateStr = cell.dataset.date;
+                highlightRange();
+            });
+
+            grid.addEventListener('mouseover', (e) => {
+                if (!isDraggingCalendar) return;
+                const cell = e.target.closest('.calendar-day-cell');
+                if (!cell) return;
+                dragEndDateStr = cell.dataset.date;
+                highlightRange();
+            });
+
+            window.addEventListener('mouseup', finishDrag, { once: true });
+
+            grid.addEventListener('touchstart', (e) => {
+                const touch = e.touches[0];
+                const el = document.elementFromPoint(touch.clientX, touch.clientY);
+                const cell = el ? el.closest('.calendar-day-cell') : null;
+                if (!cell) return;
+                isDraggingCalendar = true;
+                dragStartDateStr = cell.dataset.date;
+                dragEndDateStr = cell.dataset.date;
+                highlightRange();
+            }, { passive: true });
+
+            grid.addEventListener('touchmove', (e) => {
+                if (!isDraggingCalendar) return;
+                const touch = e.touches[0];
+                const el = document.elementFromPoint(touch.clientX, touch.clientY);
+                const cell = el ? el.closest('.calendar-day-cell') : null;
+                if (!cell) return;
+                dragEndDateStr = cell.dataset.date;
+                highlightRange();
+            }, { passive: true });
+
+            grid.addEventListener('touchend', finishDrag);
+        }
+
+        function addRangeTask(e) {
+            e.preventDefault();
+            const input = document.getElementById('range-task-input');
+            const text = input.value.trim();
+            if (!text || selectedDateRange.length === 0) return;
+
+            const isWeeklyGoal = selectedDateRange.length >= 7;
+            const rangeGroupId = `range_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+
+            selectedDateRange.forEach(dateStr => {
+                if (!appData.tasks[dateStr]) {
+                    appData.tasks[dateStr] = [];
+                }
+                appData.tasks[dateStr].unshift({
+                    id: Date.now().toString() + Math.random().toString(36).slice(2, 6),
+                    subject: '국어',
+                    color: 'bg-rose-100 text-rose-700',
+                    text: text,
+                    target: '',
+                    startPage: null,
+                    endPage: null,
+                    hours: null,
+                    startTime: null,
+                    isWeeklyGoal: isWeeklyGoal,
+                    rangeGroupId: rangeGroupId,
+                    done: false
+                });
+            });
+
+            const startDay = parseInt(selectedDateRange[0].split('-')[2], 10);
+            const endDay = parseInt(selectedDateRange[selectedDateRange.length - 1].split('-')[2], 10);
+            const rangeLabel = selectedDateRange.length > 1 ? `${startDay}~${endDay}일` : `${startDay}일`;
+            const todoText = `${text}(${rangeLabel})`;
+            const monthKey = selectedDateRange[0].slice(0, 7);
+
+            if (!appData.monthlyTodos[monthKey]) {
+                appData.monthlyTodos[monthKey] = [];
+            }
+            const exists = appData.monthlyTodos[monthKey].some(item => item.sourceRangeGroupId === rangeGroupId || item.text === todoText);
+            if (!exists) {
+                appData.monthlyTodos[monthKey].push({
+                    id: Date.now().toString() + Math.random().toString(36).slice(2, 5),
+                    text: todoText,
+                    done: false,
+                    sourceRangeGroupId: rangeGroupId,
+                    sourceDates: [...selectedDateRange]
+                });
+            }
+
+            saveData();
+            if (selectedDateRange.includes(currentDateStr)) {
+                renderTasks();
+            }
+            renderWeeklyOverview();
+            updateWeeklyProgress();
+            showToast(`${selectedDateRange.length}일의 목표가 추가되고 월간 TO-DO에도 정리되었어요!`);
+        }
+
+        function renderMonthlyOverview() {
+            const container = document.getElementById('overview-content');
+            const [y, m] = currentDateStr.split('-').map(Number);
+            const firstDay = new Date(y, m - 1, 1);
+            const lastDate = new Date(y, m, 0).getDate();
+            const startDayOfWeek = firstDay.getDay();
+            const todayStr = getTodayStr();
+            const dayNames = ['일', '월', '화', '수', '목', '금', '토'];
+
+            const formatStudyTimeHM = (sec) => {
+                const totalMinutes = Math.floor((sec || 0) / 60);
+                if (totalMinutes <= 0) return '';
+                const hours = Math.floor(totalMinutes / 60);
+                const minutes = totalMinutes % 60;
+                return `${hours}H ${minutes}M`;
+            };
+
+            document.getElementById('overview-title').textContent = `${y}년 ${m}월 한달 플래너`;
+
+            const cells = [];
+            for (let i = startDayOfWeek - 1; i >= 0; i--) {
+                const prevDate = new Date(y, m - 1, -i);
+                cells.push({ dateObj: prevDate, dateStr: getTodayStr(prevDate), inMonth: false });
+            }
+            for (let d = 1; d <= lastDate; d++) {
+                const curDate = new Date(y, m - 1, d);
+                cells.push({ dateObj: curDate, dateStr: getTodayStr(curDate), inMonth: true });
+            }
+            while (cells.length % 7 !== 0) {
+                const nextDate = new Date(y, m, cells.length - (startDayOfWeek + lastDate) + 1);
+                cells.push({ dateObj: nextDate, dateStr: getTodayStr(nextDate), inMonth: false });
+            }
+
+            const weeks = [];
+            for (let i = 0; i < cells.length; i += 7) {
+                weeks.push(cells.slice(i, i + 7));
+            }
+
+            const getSubjectBadgeStyle = (subject) => {
+                switch (subject) {
+                    case '국어': return 'bg-rose-100 text-rose-700 border-rose-200/70';
+                    case '수학': return 'bg-sky-100 text-sky-700 border-sky-200/70';
+                    case '영어': return 'bg-amber-100 text-amber-700 border-amber-200/70';
+                    case '탐구': return 'bg-emerald-100 text-emerald-700 border-emerald-200/70';
+                    case '자격증': return 'bg-violet-100 text-violet-700 border-violet-200/70';
+                    default: return 'bg-slate-100 text-slate-700 border-slate-200/70';
+                }
+            };
+
+            let html = '<div class="bg-white border border-slate-100 rounded-2xl p-2 md:p-3 shadow-sm space-y-1.5">';
+            html += '<div class="grid grid-cols-7 text-center border-b border-slate-100 pb-1.5">';
+            dayNames.forEach((name, idx) => {
+                html += `<div class="text-[10px] md:text-xs font-bold ${idx === 0 ? 'text-rose-400' : (idx === 6 ? 'text-blue-400' : 'text-slate-400')}">${name}</div>`;
+            });
+            html += '</div>';
+
+            weeks.forEach(weekCells => {
+                const weekDateStrs = weekCells.map(c => c.dateStr);
+
+                const spanMap = new Map();
+                weekCells.forEach((cell, colIdx) => {
+                    const tasks = appData.tasks[cell.dateStr] || [];
+                    tasks.forEach(t => {
+                        if (!t.isWeeklyGoal) return;
+                        const key = `${t.subject || '기타'}::${t.text}`;
+                        if (!spanMap.has(key)) {
+                            spanMap.set(key, {
+                                key,
+                                text: t.text,
+                                subject: t.subject || '기타',
+                                done: !!t.done,
+                                cols: new Set([colIdx])
+                            });
+                        } else {
+                            const entry = spanMap.get(key);
+                            entry.cols.add(colIdx);
+                            entry.done = entry.done && !!t.done;
+                        }
+                    });
+                });
+
+                const spanBars = [];
+                spanMap.forEach(entry => {
+                    const sortedCols = Array.from(entry.cols).sort((a, b) => a - b);
+                    if (sortedCols.length >= 2) {
+                        let segStart = sortedCols[0];
+                        let prev = sortedCols[0];
+                        for (let i = 1; i <= sortedCols.length; i++) {
+                            const cur = sortedCols[i];
+                            if (cur !== prev + 1) {
+                                spanBars.push({
+                                    startCol: segStart,
+                                    span: prev - segStart + 1,
+                                    text: entry.text,
+                                    subject: entry.subject,
+                                    done: entry.done
+                                });
+                                segStart = cur;
+                            }
+                            prev = cur;
+                        }
+                    }
+                });
+
+                const spannedKeysByCol = Array.from({ length: 7 }, () => new Set());
+                spanBars.forEach(bar => {
+                    for (let c = bar.startCol; c < bar.startCol + bar.span; c++) {
+                        spannedKeysByCol[c].add(`${bar.subject}::${bar.text}`);
+                    }
+                });
+
+                html += '<div class="border-b last:border-b-0 border-slate-100 pb-1.5">';
+                html += '<div class="grid grid-cols-7 gap-0.5 mb-1">';
+                weekCells.forEach((cell, idx) => {
+                    const isToday = cell.dateStr === todayStr;
+                    const isSelected = cell.dateStr === currentDateStr;
+                    const studyLabel = formatStudyTimeHM(appData.studyTime[cell.dateStr] || 0);
+                    const dayColor = !cell.inMonth
+                        ? 'text-slate-300'
+                        : (idx === 0 ? 'text-rose-500' : (idx === 6 ? 'text-blue-500' : 'text-slate-700'));
+                    html += `
+                        <button type="button" onclick="selectDateFromOverview('${cell.dateStr}')" class="flex flex-col items-center py-0.5 rounded-lg transition hover:bg-slate-50">
+                            <span class="text-[11px] md:text-xs font-bold w-5 h-5 md:w-6 md:h-6 flex items-center justify-center rounded-full ${
+                                isToday ? 'bg-indigo-600 text-white' : (isSelected ? 'bg-indigo-100 text-indigo-700' : dayColor)
+                            }">${cell.dateObj.getDate()}</span>
+                            ${studyLabel ? `<span class="text-[8px] md:text-[10px] font-mono font-bold text-emerald-600 leading-tight mt-0.5 truncate max-w-full">${studyLabel}</span>` : ''}
+                        </button>
+                    `;
+                });
+                html += '</div>';
+
+                if (spanBars.length > 0) {
+                    html += '<div class="grid grid-cols-7 gap-0.5 mb-1">';
+                    spanBars.slice(0, 2).forEach(bar => {
+                        const styleClass = getSubjectBadgeStyle(bar.subject);
+                        html += `
+                            <button type="button" onclick="selectDateFromOverview('${weekDateStrs[bar.startCol]}')" style="grid-column: ${bar.startCol + 1} / span ${bar.span};" class="text-left text-[9px] md:text-[11px] font-semibold px-1.5 py-0.5 rounded-md border truncate ${styleClass} ${bar.done ? 'line-through opacity-60' : ''}">
+                                ${escapeHtml(bar.text)}
+                            </button>
+                        `;
+                    });
+                    html += '</div>';
+                }
+
+                html += '<div class="grid grid-cols-7 gap-0.5">';
+                weekCells.forEach((cell, idx) => {
+                    const tasks = appData.tasks[cell.dateStr] || [];
+                    const filteredTasks = tasks.filter(t => !spannedKeysByCol[idx].has(`${t.subject || '기타'}::${t.text}`));
+                    const visibleTasks = filteredTasks.slice(0, 3);
+                    const extraCount = filteredTasks.length - visibleTasks.length;
+
+                    html += `<div onclick="selectDateFromOverview('${cell.dateStr}')" class="min-h-[54px] md:min-h-[76px] rounded-lg p-0.5 cursor-pointer hover:bg-slate-50/90 transition flex flex-col gap-0.5 overflow-hidden">`;
+                    visibleTasks.forEach(t => {
+                        const styleClass = getSubjectBadgeStyle(t.subject);
+                        html += `
+                            <div class="text-[9px] md:text-[11px] leading-tight px-1 py-0.5 rounded border truncate ${styleClass} ${t.done ? 'line-through opacity-55' : ''}">
+                                · ${escapeHtml(t.text)}
+                            </div>
+                        `;
+                    });
+                    if (extraCount > 0) {
+                        html += `<div class="text-[9px] font-semibold text-slate-400 px-1">+${extraCount}</div>`;
+                    }
+                    html += '</div>';
+                });
+                html += '</div>';
+                html += '</div>';
+            });
+
+            html += '</div>';
+            html += '<p class="text-[10px] text-slate-400 text-center mt-2">날짜나 목표를 누르면 해당 날짜의 플래너로 이동합니다.</p>';
+
+            const monthKey = `${y}-${String(m).padStart(2, '0')}`;
+            const monthlyGoalText = appData.monthlyGoals[monthKey] || '';
+            const monthlyMemoText = appData.memos[currentDateStr] || '';
+            const monthlyTodos = appData.monthlyTodos[monthKey] || [];
+
+            html += `
+                <div class="mt-3 grid grid-cols-1 lg:grid-cols-12 gap-3">
+                    <div class="lg:col-span-5 grid grid-cols-2 lg:grid-cols-1 gap-2">
+                        <div class="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-sm flex flex-col">
+                            <div class="bg-slate-100 border-b border-slate-200 px-2.5 py-1 text-[10px] font-bold tracking-wider text-slate-600">GOAL</div>
+                            <textarea id="monthly-goal-input" rows="3" oninput="saveMonthlyGoal('${monthKey}', this.value)" placeholder="이번 달 목표를 적어보세요" class="p-2 text-[11px] md:text-xs text-slate-700 outline-none resize-none flex-1 bg-white"></textarea>
+                        </div>
+                        <div class="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-sm flex flex-col">
+                            <div class="bg-slate-100 border-b border-slate-200 px-2.5 py-1 text-[10px] font-bold tracking-wider text-slate-600">MEMO</div>
+                            <textarea id="monthly-memo-input" rows="3" oninput="saveMonthlyMemo(this.value)" placeholder="메모를 남겨보세요" class="p-2 text-[11px] md:text-xs text-slate-700 outline-none resize-none flex-1 bg-white"></textarea>
+                        </div>
+                    </div>
+
+                    <div class="lg:col-span-7 bg-white border border-slate-200 rounded-xl overflow-hidden shadow-sm">
+                        <div class="bg-slate-100 border-b border-slate-200 px-2.5 py-1.5 flex items-center justify-between">
+                            <span class="text-[10px] font-bold tracking-wider text-slate-600">TO-DO</span>
+                            <span class="text-[10px] font-mono text-slate-500">${monthlyTodos.filter(t => t.done).length}/${monthlyTodos.length}</span>
+                        </div>
+                        <form onsubmit="addMonthlyTodo(event, '${monthKey}')" class="flex items-center border-b border-slate-100">
+                            <input type="text" id="monthly-todo-input" placeholder="월간 할 일 추가..." class="flex-1 px-2.5 py-2 text-xs text-slate-800 outline-none bg-white" required>
+                            <button type="submit" class="px-3 py-2 text-xs font-bold text-indigo-600 hover:bg-indigo-50 transition">추가</button>
+                        </form>
+                        <div class="divide-y divide-slate-100">
+            `;
+
+            if (monthlyTodos.length === 0) {
+                html += '<div class="px-3 py-3 text-[11px] text-slate-400 text-center">등록된 월간 TO-DO가 없습니다.</div>';
+            } else {
+                monthlyTodos.forEach(item => {
+                    html += `
+                        <div class="flex items-center justify-between px-2.5 py-2 gap-2 hover:bg-slate-50/80 transition">
+                            <label class="flex items-center gap-2.5 flex-1 min-w-0 cursor-pointer">
+                                <input type="checkbox" class="w-4 h-4 rounded border-slate-300 accent-indigo-600 cursor-pointer shrink-0" ${item.done ? 'checked' : ''} onchange="toggleMonthlyTodo('${monthKey}', '${item.id}')">
+                                <span class="text-xs text-slate-700 truncate ${item.done ? 'line-through text-slate-400' : ''}">${escapeHtml(item.text)}</span>
+                            </label>
+                            <button type="button" onclick="deleteMonthlyTodo('${monthKey}', '${item.id}')" class="text-slate-300 hover:text-rose-500 text-xs px-1 transition shrink-0" title="삭제">
+                                <i class="fa-solid fa-xmark"></i>
+                            </button>
+                        </div>
+                    `;
+                });
+            }
+
+            html += `
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            container.innerHTML = html;
+
+            const goalEl = document.getElementById('monthly-goal-input');
+            const memoEl = document.getElementById('monthly-memo-input');
+            if (goalEl) goalEl.value = monthlyGoalText;
+            if (memoEl) memoEl.value = monthlyMemoText;
+        }
+
+        function saveMonthlyGoal(monthKey, value) {
+            appData.monthlyGoals[monthKey] = value;
+            saveData();
+        }
+
+        function saveMonthlyMemo(value) {
+            appData.memos[currentDateStr] = value;
+            saveData();
+        }
+
+        function addMonthlyTodo(e, monthKey) {
+            e.preventDefault();
+            const input = document.getElementById('monthly-todo-input');
+            const text = input.value.trim();
+            if (!text) return;
+            if (!appData.monthlyTodos[monthKey]) {
+                appData.monthlyTodos[monthKey] = [];
+            }
+            appData.monthlyTodos[monthKey].push({
+                id: Date.now().toString() + Math.random().toString(36).slice(2, 5),
+                text,
+                done: false
+            });
+            saveData();
+            renderMonthlyOverview();
+        }
+
+        function deleteMonthlyTodo(monthKey, todoId) {
+            if (!appData.monthlyTodos[monthKey]) return;
+            appData.monthlyTodos[monthKey] = appData.monthlyTodos[monthKey].filter(t => t.id !== todoId);
+            saveData();
+            renderMonthlyOverview();
+            showToast('삭제되었습니다.');
+        }
+
+        function escapeHtml(str) {
+            return String(str || '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function renderDday() {
+            const headerDday = document.getElementById('header-dday');
+            if (!headerDday) return;
+            const title = (appData.dday?.title || '').trim();
+            const dateStr = (appData.dday?.date || '').trim();
+            if (!title || !dateStr) {
+                headerDday.textContent = '오늘도 집중해서 목표를 달성해요! 🔥';
+                return;
+            }
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+            const [y, m, d] = dateStr.split('-').map(Number);
+            const target = new Date(y, m - 1, d);
+            target.setHours(0, 0, 0, 0);
+            const diffDays = Math.round((target - today) / (1000 * 60 * 60 * 24));
+            const badge = diffDays === 0 ? 'D-Day' : (diffDays > 0 ? `D-${diffDays}` : `D+${Math.abs(diffDays)}`);
+            headerDday.textContent = `${title} · ${badge}`;
+        }
+
+        function saveDday() {
+            const title = document.getElementById('dday-title-input').value.trim();
+            const date = document.getElementById('dday-date-input').value;
+            appData.dday = { title, date };
+            saveData();
+            renderDday();
+            closeSettingsModal();
+            showToast('D-Day가 저장되었어요!');
+        }
+
+        function clearDday() {
+            appData.dday = { title: '', date: '' };
+            saveData();
+            renderDday();
+            closeSettingsModal();
+            showToast('D-Day가 초기화되었습니다.');
+        }
+
+        function getGeminiApiKey() {
+            const injected = typeof window.__GEMINI_API_KEY === 'string' ? window.__GEMINI_API_KEY.trim() : '';
+            if (injected) return injected;
+            try {
+                return (localStorage.getItem(GEMINI_API_KEY_STORAGE) || '').trim();
+            } catch (e) {
+                return '';
+            }
+        }
+
+        function saveGeminiApiKey(val) {
+            try {
+                const trimmed = String(val || '').trim();
+                if (trimmed) {
+                    localStorage.setItem(GEMINI_API_KEY_STORAGE, trimmed);
+                } else {
+                    localStorage.removeItem(GEMINI_API_KEY_STORAGE);
+                }
+            } catch (e) {
+                console.error('Gemini API 키 저장 실패:', e);
+            }
+        }
+
+        function clearGeminiApiKey() {
+            saveGeminiApiKey('');
+            const input = document.getElementById('gemini-api-key-input');
+            if (input) input.value = '';
+            showToast('저장된 Gemini API 키를 삭제했습니다.');
+        }
+
+        function toggleGeminiApiKeyVisibility() {
+            const input = document.getElementById('gemini-api-key-input');
+            if (!input) return;
+            input.type = input.type === 'password' ? 'text' : 'password';
+        }
+
+        function syncGeminiApiKeyInput() {
+            const input = document.getElementById('gemini-api-key-input');
+            if (!input) return;
+            try {
+                input.value = localStorage.getItem(GEMINI_API_KEY_STORAGE) || '';
+            } catch (e) {
+                input.value = '';
+            }
+        }
+
+        // --- 사진 복습 퀴즈 ---
+        let reviewPhotoBase64 = '';
+        let reviewPhotoMimeType = 'image/jpeg';
+        let reviewQuizItems = [];
+        let reviewUserAnswers = {};
+
+        function handleReviewPhotoChange(event) {
+            const file = event.target.files && event.target.files[0];
+            if (!file) return;
+            reviewPhotoMimeType = file.type || 'image/jpeg';
+            const reader = new FileReader();
+            reader.onload = () => {
+                const result = String(reader.result || '');
+                reviewPhotoBase64 = result.split(',')[1] || '';
+                const preview = document.getElementById('review-photo-preview');
+                const wrap = document.getElementById('review-preview-wrap');
+                const placeholder = document.getElementById('review-upload-placeholder');
+                if (preview) preview.src = result;
+                wrap?.classList.remove('hidden');
+                placeholder?.classList.add('hidden');
+                document.getElementById('generate-quiz-btn').disabled = !reviewPhotoBase64;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        async function generateReviewQuiz() {
+            if (!reviewPhotoBase64) return;
+            const errEl = document.getElementById('review-quiz-error');
+            errEl?.classList.add('hidden');
+            document.getElementById('review-quiz-loading').classList.remove('hidden');
+            document.getElementById('review-quiz-container').innerHTML = '';
+            document.getElementById('review-quiz-result').classList.add('hidden');
+            document.getElementById('generate-quiz-btn').disabled = true;
+
+            const payload = {
+                contents: [{
+                    role: 'user',
+                    parts: [
+                        { text: '이 공부 노트/교재 사진의 핵심 내용을 바탕으로 객관식 복습 퀴즈 3~5문항을 한국어로 만들어 주세요. 각 문항에 4개 선택지, 정답 인덱스(0~3), 짧은 해설을 포함하세요.' },
+                        { inlineData: { mimeType: reviewPhotoMimeType, data: reviewPhotoBase64 } }
+                    ]
+                }],
+                generationConfig: {
+                    responseMimeType: 'application/json',
+                    responseSchema: {
+                        type: 'ARRAY',
+                        items: {
+                            type: 'OBJECT',
+                            properties: {
+                                question: { type: 'STRING' },
+                                options: { type: 'ARRAY', items: { type: 'STRING' } },
+                                answerIndex: { type: 'INTEGER' },
+                                explanation: { type: 'STRING' }
+                            },
+                            required: ['question', 'options', 'answerIndex', 'explanation']
+                        }
+                    }
+                }
+            };
+            const apiKey = getGeminiApiKey();
+            if (!apiKey) {
+                if (errEl) {
+                    errEl.textContent = 'Gemini API 키가 없습니다. 기출 문제 퀴즈 탭 아래의 API 키 입력란에 키를 입력해 주세요.';
+                    errEl.classList.remove('hidden');
+                }
+                document.getElementById('review-quiz-loading').classList.add('hidden');
+                document.getElementById('generate-quiz-btn').disabled = false;
+                return;
+            }
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${encodeURIComponent(apiKey)}`;
+
+            try {
+                const res = await fetch(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                const data = await res.json();
+                const rawJson = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+                const parsed = JSON.parse(rawJson || '[]');
+                if (!Array.isArray(parsed) || parsed.length === 0) throw new Error('Empty quiz');
+                reviewQuizItems = parsed;
+                reviewUserAnswers = {};
+                renderReviewQuiz();
+            } catch (e) {
+                console.error('사진 복습 퀴즈 생성 실패:', e);
+                if (errEl) {
+                    errEl.textContent = '퀴즈를 만들지 못했어요. API 키 설정이나 사진 선명도를 확인해 주세요.';
+                    errEl.classList.remove('hidden');
+                }
+            } finally {
+                document.getElementById('review-quiz-loading').classList.add('hidden');
+                document.getElementById('generate-quiz-btn').disabled = false;
+            }
+        }
+
+        function renderReviewQuiz() {
+            const container = document.getElementById('review-quiz-container');
+            container.innerHTML = '';
+            reviewQuizItems.forEach((item, qIdx) => {
+                const selectedIdx = reviewUserAnswers[qIdx];
+                const isAnswered = typeof selectedIdx === 'number';
+                const card = document.createElement('div');
+                card.className = 'bg-white border border-slate-200 rounded-2xl p-4 space-y-2.5 shadow-sm';
+
+                const optionsHtml = (item.options || []).map((opt, oIdx) => {
+                    let cls = 'bg-slate-50 hover:bg-indigo-50 border-slate-200 text-slate-700';
+                    if (isAnswered) {
+                        if (oIdx === item.answerIndex) cls = 'bg-emerald-50 border-emerald-400 text-emerald-800 font-semibold';
+                        else if (oIdx === selectedIdx) cls = 'bg-rose-50 border-rose-300 text-rose-700';
+                    }
+                    return `<button type="button" onclick="selectReviewAnswer(${qIdx}, ${oIdx})" class="w-full text-left px-3.5 py-2 rounded-xl border text-xs transition ${cls}"><span class="font-bold mr-1.5">${oIdx + 1}.</span>${escapeHtml(opt)}</button>`;
+                }).join('');
+
+                const expHtml = isAnswered
+                    ? `<div class="text-xs rounded-xl p-3 ${selectedIdx === item.answerIndex ? 'bg-emerald-50 text-emerald-800' : 'bg-amber-50 text-amber-900'}"><span class="font-bold mr-1">${selectedIdx === item.answerIndex ? '정답!' : '오답!'}</span>${escapeHtml(item.explanation || '')}</div>`
+                    : '';
+
+                card.innerHTML = `<p class="text-xs font-bold text-indigo-600">복습 문제 ${qIdx + 1}</p><p class="text-sm font-bold text-slate-900">${escapeHtml(item.question || '')}</p><div class="space-y-1.5">${optionsHtml}</div>${expHtml}`;
+                container.appendChild(card);
+            });
+
+            const total = reviewQuizItems.length;
+            const answered = Object.keys(reviewUserAnswers).length;
+            const resultEl = document.getElementById('review-quiz-result');
+            if (total > 0 && answered >= total) {
+                const score = reviewQuizItems.reduce((acc, item, idx) => acc + (reviewUserAnswers[idx] === item.answerIndex ? 1 : 0), 0);
+                document.getElementById('review-score-text').textContent = `${score} / ${total} 정답`;
+                resultEl.classList.remove('hidden');
+            } else {
+                resultEl.classList.add('hidden');
+            }
+        }
+
+        function selectReviewAnswer(qIdx, oIdx) {
+            reviewUserAnswers[qIdx] = oIdx;
+            renderReviewQuiz();
+        }
+
+        function resetReviewQuiz() {
+            reviewUserAnswers = {};
+            renderReviewQuiz();
+        }
+
+        // --- PDF / 이미지 기출 문제 퀴즈 ---
+        let pdfQuizBase64 = '';
+        let pdfQuizMimeType = 'application/pdf';
+        let pdfQuizFileName = '';
+        let pdfQuizItems = [];
+        let pdfUserAnswers = {};
+
+        function switchReviewSubTab(subTab) {
+            const photoBtn = document.getElementById('review-subtab-photo');
+            const pdfBtn = document.getElementById('review-subtab-pdf');
+            const photoPanel = document.getElementById('review-panel-photo');
+            const pdfPanel = document.getElementById('review-panel-pdf');
+
+            const activeClass = ['bg-white', 'text-indigo-600', 'shadow-sm', 'font-bold'];
+            const inactiveClass = ['text-slate-500', 'hover:text-slate-700', 'font-semibold'];
+
+            if (subTab === 'pdf') {
+                photoPanel?.classList.add('hidden');
+                pdfPanel?.classList.remove('hidden');
+                pdfBtn?.classList.remove(...inactiveClass);
+                pdfBtn?.classList.add(...activeClass);
+                photoBtn?.classList.remove(...activeClass);
+                photoBtn?.classList.add(...inactiveClass);
+            } else {
+                pdfPanel?.classList.add('hidden');
+                photoPanel?.classList.remove('hidden');
+                photoBtn?.classList.remove(...inactiveClass);
+                photoBtn?.classList.add(...activeClass);
+                pdfBtn?.classList.remove(...activeClass);
+                pdfBtn?.classList.add(...inactiveClass);
+            }
+        }
+
+        function showPdfQuizError(msg) {
+            const el = document.getElementById('pdf-quiz-error');
+            if (!el) return;
+            el.textContent = msg;
+            el.classList.remove('hidden');
+        }
+
+        function hidePdfQuizError() {
+            const el = document.getElementById('pdf-quiz-error');
+            if (!el) return;
+            el.textContent = '';
+            el.classList.add('hidden');
+        }
+
+        function handlePdfQuizChange(event) {
+            const file = event.target.files && event.target.files[0];
+            if (!file) return;
+
+            const isPdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
+            const isImage = file.type.startsWith('image/');
+            if (!isPdf && !isImage) {
+                showPdfQuizError('PDF 또는 이미지 파일(JPG, PNG, WEBP 등)만 업로드할 수 있어요.');
+                return;
+            }
+
+            if (file.size > 15 * 1024 * 1024) {
+                showPdfQuizError('파일 크기가 15MB를 초과합니다. 더 작은 파일로 시도해 주세요.');
+                return;
+            }
+
+            pdfQuizMimeType = isPdf ? 'application/pdf' : (file.type || 'image/jpeg');
+            pdfQuizFileName = file.name;
+
+            const reader = new FileReader();
+            reader.onload = () => {
+                const result = String(reader.result || '');
+                const base64Part = result.split(',')[1] || '';
+                if (!base64Part) {
+                    showPdfQuizError('파일을 읽는 데 실패했습니다. 다시 시도해 주세요.');
+                    return;
+                }
+                pdfQuizBase64 = base64Part;
+                const nameEl = document.getElementById('pdf-file-name');
+                const metaEl = document.getElementById('pdf-file-meta');
+                if (nameEl) nameEl.textContent = file.name;
+                if (metaEl) metaEl.textContent = `${(file.size / (1024 * 1024)).toFixed(2)} MB · 준비 완료`;
+                document.getElementById('generate-pdf-quiz-btn').disabled = false;
+                hidePdfQuizError();
+            };
+            reader.onerror = () => {
+                showPdfQuizError('파일을 불러오는 중 오류가 발생했습니다.');
+            };
+            reader.readAsDataURL(file);
+        }
+
+        async function generatePdfQuiz() {
+            if (!pdfQuizBase64) {
+                showPdfQuizError('먼저 기출 문제 PDF 또는 이미지 파일을 업로드해 주세요.');
+                return;
+            }
+
+            hidePdfQuizError();
+            document.getElementById('pdf-quiz-loading').classList.remove('hidden');
+            document.getElementById('pdf-quiz-container').innerHTML = '';
+            document.getElementById('pdf-quiz-result').classList.add('hidden');
+            document.getElementById('generate-pdf-quiz-btn').disabled = true;
+
+            const prompt = '이 기출 문제 파일에서 핵심 문제들을 추출해 객관식 퀴즈(최대 5문항)로 만들어 주세요. 각 문제마다 4개의 선택지, 정답 인덱스(0~3), 짧은 해설을 한국어로 포함하세요.';
+            const payload = {
+                contents: [{
+                    role: 'user',
+                    parts: [
+                        { text: prompt },
+                        {
+                            inlineData: {
+                                mimeType: pdfQuizMimeType,
+                                data: pdfQuizBase64
+                            }
+                        }
+                    ]
+                }],
+                generationConfig: {
+                    responseMimeType: 'application/json',
+                    responseSchema: {
+                        type: 'ARRAY',
+                        items: {
+                            type: 'OBJECT',
+                            properties: {
+                                question: { type: 'STRING' },
+                                options: {
+                                    type: 'ARRAY',
+                                    items: { type: 'STRING' }
+                                },
+                                answerIndex: { type: 'INTEGER' },
+                                explanation: { type: 'STRING' }
+                            },
+                            required: ['question', 'options', 'answerIndex', 'explanation']
+                        }
+                    }
+                }
+            };
+            const apiKey = getGeminiApiKey();
+            if (!apiKey) {
+                showPdfQuizError('Gemini API 키가 없습니다. 아래 "Gemini API 키" 입력란에 API 키를 입력한 뒤 다시 시도해 주세요.');
+                document.getElementById('pdf-quiz-loading').classList.add('hidden');
+                document.getElementById('generate-pdf-quiz-btn').disabled = false;
+                return;
+            }
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${encodeURIComponent(apiKey)}`;
+
+            try {
+                let response = null;
+                let lastError = null;
+                let lastStatus = 0;
+                for (let attempt = 0; attempt < 3; attempt++) {
+                    try {
+                        response = await fetch(apiUrl, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify(payload)
+                        });
+                        lastStatus = response.status;
+                        if (response.ok) break;
+                        lastError = new Error(`HTTP ${response.status}`);
+                        if (response.status === 401 || response.status === 403) break;
+                    } catch (err) {
+                        lastError = err;
+                    }
+                    await new Promise(resolve => setTimeout(resolve, 1000 * Math.pow(2, attempt)));
+                }
+
+                if (!response || !response.ok) {
+                    if (lastStatus === 403 || lastStatus === 401) {
+                        throw new Error('API 권한 오류(HTTP 403): Gemini API 키가 없거나 이 도메인/프로젝트에서 호출이 허용되지 않았습니다.');
+                    }
+                    throw lastError || new Error('기출 퀴즈 생성 요청 실패');
+                }
+
+                const result = await response.json();
+                const rawJson = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+                if (!rawJson) {
+                    throw new Error('퀴즈 응답이 비어 있습니다.');
+                }
+
+                const parsed = JSON.parse(rawJson);
+                if (!Array.isArray(parsed) || parsed.length === 0) {
+                    throw new Error('유효한 기출 퀴즈 항목이 없습니다.');
+                }
+
+                pdfQuizItems = parsed;
+                pdfUserAnswers = {};
+                renderPdfQuiz();
+                showToast('기출 문제 퀴즈가 생성되었어요!');
+            } catch (err) {
+                console.error('기출 퀴즈 생성 실패:', err);
+                const message = String(err?.message || '');
+                if (message.includes('403') || message.includes('권한')) {
+                    showPdfQuizError('API 권한이 거부되었어요(HTTP 403). 호스팅 환경에 Gemini API 키가 주입되어 있는지, 또는 API 키의 도메인/API 제한 설정을 확인해 주세요.');
+                } else {
+                    showPdfQuizError('파일에서 퀴즈를 만들지 못했어요. 문제 내용이 선명한 PDF 또는 이미지인지 확인해 주세요.');
+                }
+            } finally {
+                document.getElementById('pdf-quiz-loading').classList.add('hidden');
+                document.getElementById('generate-pdf-quiz-btn').disabled = false;
+            }
+        }
+
+        function renderPdfQuiz() {
+            const container = document.getElementById('pdf-quiz-container');
+            container.innerHTML = '';
+
+            pdfQuizItems.forEach((item, qIdx) => {
+                const selectedIdx = pdfUserAnswers[qIdx];
+                const isAnswered = typeof selectedIdx === 'number';
+                const card = document.createElement('div');
+                card.className = 'bg-white border border-slate-200 rounded-2xl p-4 space-y-3 shadow-sm';
+
+                let optionsHtml = '';
+                (item.options || []).forEach((opt, oIdx) => {
+                    let btnClass = 'bg-slate-50 hover:bg-violet-50 border-slate-200 text-slate-700';
+                    if (isAnswered) {
+                        if (oIdx === item.answerIndex) {
+                            btnClass = 'bg-emerald-50 border-emerald-400 text-emerald-800 font-semibold';
+                        } else if (oIdx === selectedIdx) {
+                            btnClass = 'bg-rose-50 border-rose-300 text-rose-700';
+                        }
+                    }
+                    optionsHtml += `
+                        <button type="button" onclick="selectPdfAnswer(${qIdx}, ${oIdx})" class="w-full text-left px-3.5 py-2.5 rounded-xl border text-xs transition ${btnClass}">
+                            <span class="font-bold mr-1.5">${oIdx + 1}.</span>${escapeHtml(opt)}
+                        </button>
+                    `;
+                });
+
+                const explanationHtml = isAnswered
+                    ? `<div class="text-xs rounded-xl p-3 ${selectedIdx === item.answerIndex ? 'bg-emerald-50 text-emerald-800' : 'bg-amber-50 text-amber-900'}">
+                           <span class="font-bold mr-1">${selectedIdx === item.answerIndex ? '정답!' : '오답!'}</span>${escapeHtml(item.explanation || '')}
+                       </div>`
+                    : '';
+
+                card.innerHTML = `
+                    <div class="flex items-center justify-between gap-2">
+                        <p class="text-xs font-bold text-violet-600">기출 문제 ${qIdx + 1}</p>
+                        ${pdfQuizFileName ? `<span class="text-[10px] text-slate-400 truncate max-w-[180px]">${escapeHtml(pdfQuizFileName)}</span>` : ''}
+                    </div>
+                    <p class="text-sm font-bold text-slate-900">${escapeHtml(item.question || '')}</p>
+                    <div class="space-y-2">${optionsHtml}</div>
+                    ${explanationHtml}
+                `;
+                container.appendChild(card);
+            });
+
+            updatePdfScore();
+        }
+
+        function selectPdfAnswer(qIdx, oIdx) {
+            pdfUserAnswers[qIdx] = oIdx;
+            renderPdfQuiz();
+        }
+
+        function updatePdfScore() {
+            const total = pdfQuizItems.length;
+            const answeredCount = Object.keys(pdfUserAnswers).length;
+            const resultEl = document.getElementById('pdf-quiz-result');
+            if (total === 0 || answeredCount < total) {
+                resultEl.classList.add('hidden');
+                return;
+            }
+            const correctCount = pdfQuizItems.reduce((acc, item, idx) => acc + (pdfUserAnswers[idx] === item.answerIndex ? 1 : 0), 0);
+            document.getElementById('pdf-score-text').textContent = `${correctCount} / ${total} 정답`;
+            resultEl.classList.remove('hidden');
+        }
+
+        function resetPdfQuiz() {
+            pdfUserAnswers = {};
+            renderPdfQuiz();
+        }
+
+        // --- 앱 실행 ---
+        window.onload = function() {
+            loadData();
+            syncGeminiApiKeyInput();
+            currentDateStr = getTodayStr();
+            switchTab('planner');
+            renderDday();
+            updateHeaderMonth(new Date());
+            renderDateStrip();
+            renderTasks();
+            updateStudyTimeDisplay();
+
+            setInterval(() => {
+                const tasks = appData.tasks[currentDateStr] || [];
+                if (tasks.some(t => typeof t.startTime === 'number' && t.startTime > 0)) {
+                    renderTasks();
+                }
+            }, 1000);
+        };
+
+        window.addEventListener('pageshow', () => {
+            const todayStr = getTodayStr();
+            if (currentDateStr !== todayStr) {
+                currentDateStr = todayStr;
+                updateHeaderMonth(new Date());
+                renderDateStrip();
+                renderTasks();
+                updateStudyTimeDisplay();
+            }
+        });
+    </script>
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, getDoc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        const rawConfig = typeof __firebase_config !== 'undefined' ? __firebase_config : null;
+        if (rawConfig) {
+            try {
+                const firebaseConfig = typeof rawConfig === 'string' ? JSON.parse(rawConfig) : rawConfig;
+                const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+                const app = initializeApp(firebaseConfig);
+                const auth = getAuth(app);
+                const db = getFirestore(app);
+                let unsubscribeSnapshot = null;
+
+                window.__authSignIn = (email, password) => signInWithEmailAndPassword(auth, email, password);
+                window.__authSignUp = (email, password) => createUserWithEmailAndPassword(auth, email, password);
+                window.__authSignOut = async () => {
+                    await signOut(auth);
+                    await signInAnonymously(auth);
+                };
+
+                const bindUserCloudSync = async (user) => {
+                    if (unsubscribeSnapshot) {
+                        unsubscribeSnapshot();
+                        unsubscribeSnapshot = null;
+                    }
+                    if (typeof updateAccountUI === 'function') {
+                        updateAccountUI(user);
+                    }
+
+                    const personalUid = user?.uid || getPersonalUserKey();
+                    const docRef = doc(db, 'artifacts', appId, 'users', personalUid, 'personal_planners', 'main');
+                    cloudDb = db;
+                    cloudDocRef = docRef;
+                    cloudSyncReady = true;
+
+                    window.__savePlannerToCloud = async (payload) => {
+                        if (!auth.currentUser) return;
+                        try {
+                            await setDoc(docRef, {
+                                payload: JSON.stringify(payload),
+                                updatedAt: Date.now()
+                            }, { merge: true });
+                        } catch (err) {
+                            console.error('클라우드 저장 실패:', err);
+                        }
+                    };
+
+                    const initialSnap = await getDoc(docRef);
+                    if (initialSnap.exists() && initialSnap.data()?.payload) {
+                        applyRemotePlannerData(JSON.parse(initialSnap.data().payload));
+                    } else {
+                        await window.__savePlannerToCloud(appData);
+                    }
+
+                    unsubscribeSnapshot = onSnapshot(docRef, (snap) => {
+                        if (!snap.exists() || !snap.data()?.payload) return;
+                        try {
+                            const remote = JSON.parse(snap.data().payload);
+                            applyRemotePlannerData(remote);
+                        } catch (err) {
+                            console.error('클라우드 데이터 파싱 실패:', err);
+                        }
+                    }, (err) => {
+                        console.error('실시간 동기화 오류:', err);
+                    });
+                };
+
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    await signInWithCustomToken(auth, __initial_auth_token);
+                } else {
+                    await signInAnonymously(auth);
+                }
+
+                onAuthStateChanged(auth, (user) => {
+                    if (user) {
+                        bindUserCloudSync(user);
+                    } else if (typeof updateAccountUI === 'function') {
+                        updateAccountUI(null);
+                    }
+                });
+            } catch (err) {
+                console.error('클라우드 초기화 실패:', err);
+            }
+        }
+    </script>
+</body>
+</html>
