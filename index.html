@@ -906,7 +906,6 @@
                 }
             };
 
-            // 다발 폭죽 스케줄링 (총 약 2.2초)
             spawnBurst(width * 0.5, height * 0.34, 42);
             setTimeout(() => spawnBurst(width * 0.25, height * 0.28, 34), 260);
             setTimeout(() => spawnBurst(width * 0.75, height * 0.30, 34), 480);
@@ -1855,6 +1854,15 @@
             renderMonthlyOverview();
         }
 
+        function toggleMonthlyTodo(monthKey, todoId) {
+            const list = appData.monthlyTodos[monthKey] || [];
+            const item = list.find(t => t.id === todoId);
+            if (!item) return;
+            item.done = !item.done;
+            saveData();
+            renderMonthlyOverview();
+        }
+
         function deleteMonthlyTodo(monthKey, todoId) {
             if (!appData.monthlyTodos[monthKey]) return;
             appData.monthlyTodos[monthKey] = appData.monthlyTodos[monthKey].filter(t => t.id !== todoId);
@@ -2431,79 +2439,79 @@
                 if (isPlaceholder) {
                     console.info('Firebase 설정값(apiKey 등)이 비어 있어 로컬 저장 모드로 동작합니다.');
                 } else {
-                const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
-                const app = initializeApp(firebaseConfig);
-                const auth = getAuth(app);
-                const db = getFirestore(app);
-                let unsubscribeSnapshot = null;
+                    const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+                    const app = initializeApp(firebaseConfig);
+                    const auth = getAuth(app);
+                    const db = getFirestore(app);
+                    let unsubscribeSnapshot = null;
 
-                window.__authSignIn = (email, password) => signInWithEmailAndPassword(auth, email, password);
-                window.__authSignUp = (email, password) => createUserWithEmailAndPassword(auth, email, password);
-                window.__authSignOut = async () => {
-                    await signOut(auth);
-                    await signInAnonymously(auth);
-                };
-
-                const bindUserCloudSync = async (user) => {
-                    if (unsubscribeSnapshot) {
-                        unsubscribeSnapshot();
-                        unsubscribeSnapshot = null;
-                    }
-                    if (typeof updateAccountUI === 'function') {
-                        updateAccountUI(user);
-                    }
-
-                    const personalUid = user?.uid || getPersonalUserKey();
-                    const docRef = doc(db, 'artifacts', appId, 'users', personalUid, 'personal_planners', 'main');
-                    cloudDb = db;
-                    cloudDocRef = docRef;
-                    cloudSyncReady = true;
-
-                    window.__savePlannerToCloud = async (payload) => {
-                        if (!auth.currentUser) return;
-                        try {
-                            await setDoc(docRef, {
-                                payload: JSON.stringify(payload),
-                                updatedAt: Date.now()
-                            }, { merge: true });
-                        } catch (err) {
-                            console.error('클라우드 저장 실패:', err);
-                        }
+                    window.__authSignIn = (email, password) => signInWithEmailAndPassword(auth, email, password);
+                    window.__authSignUp = (email, password) => createUserWithEmailAndPassword(auth, email, password);
+                    window.__authSignOut = async () => {
+                        await signOut(auth);
+                        await signInAnonymously(auth);
                     };
 
-                    const initialSnap = await getDoc(docRef);
-                    if (initialSnap.exists() && initialSnap.data()?.payload) {
-                        applyRemotePlannerData(JSON.parse(initialSnap.data().payload));
-                    } else {
-                        await window.__savePlannerToCloud(appData);
-                    }
-
-                    unsubscribeSnapshot = onSnapshot(docRef, (snap) => {
-                        if (!snap.exists() || !snap.data()?.payload) return;
-                        try {
-                            const remote = JSON.parse(snap.data().payload);
-                            applyRemotePlannerData(remote);
-                        } catch (err) {
-                            console.error('클라우드 데이터 파싱 실패:', err);
+                    const bindUserCloudSync = async (user) => {
+                        if (unsubscribeSnapshot) {
+                            unsubscribeSnapshot();
+                            unsubscribeSnapshot = null;
                         }
-                    }, (err) => {
-                        console.error('실시간 동기화 오류:', err);
-                    });
-                };
+                        if (typeof updateAccountUI === 'function') {
+                            updateAccountUI(user);
+                        }
 
-                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
-                    await signInWithCustomToken(auth, __initial_auth_token);
-                } else {
-                    await signInAnonymously(auth);
-                }
+                        const personalUid = user?.uid || getPersonalUserKey();
+                        const docRef = doc(db, 'artifacts', appId, 'users', personalUid, 'personal_planners', 'main');
+                        cloudDb = db;
+                        cloudDocRef = docRef;
+                        cloudSyncReady = true;
 
-                onAuthStateChanged(auth, (user) => {
-                    if (user) {
-                        bindUserCloudSync(user);
-                    } else if (typeof updateAccountUI === 'function') {
-                        updateAccountUI(null);
+                        window.__savePlannerToCloud = async (payload) => {
+                            if (!auth.currentUser) return;
+                            try {
+                                await setDoc(docRef, {
+                                    payload: JSON.stringify(payload),
+                                    updatedAt: Date.now()
+                                }, { merge: true });
+                            } catch (err) {
+                                console.error('클라우드 저장 실패:', err);
+                            }
+                        };
+
+                        const initialSnap = await getDoc(docRef);
+                        if (initialSnap.exists() && initialSnap.data()?.payload) {
+                            applyRemotePlannerData(JSON.parse(initialSnap.data().payload));
+                        } else {
+                            await window.__savePlannerToCloud(appData);
+                        }
+
+                        unsubscribeSnapshot = onSnapshot(docRef, (snap) => {
+                            if (!snap.exists() || !snap.data()?.payload) return;
+                            try {
+                                const remote = JSON.parse(snap.data().payload);
+                                applyRemotePlannerData(remote);
+                            } catch (err) {
+                                console.error('클라우드 데이터 파싱 실패:', err);
+                            }
+                        }, (err) => {
+                            console.error('실시간 동기화 오류:', err);
+                        });
+                    };
+
+                    if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                        await signInWithCustomToken(auth, __initial_auth_token);
+                    } else {
+                        await signInAnonymously(auth);
                     }
-                });
+
+                    onAuthStateChanged(auth, (user) => {
+                        if (user) {
+                            bindUserCloudSync(user);
+                        } else if (typeof updateAccountUI === 'function') {
+                            updateAccountUI(null);
+                        }
+                    });
                 }
             } catch (err) {
                 console.error('클라우드 초기화 실패:', err);
