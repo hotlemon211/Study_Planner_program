@@ -31,7 +31,6 @@
         }
     </script>
     <style>
-        /* 모바일 터치 최적화 및 스크롤바 숨김 */
         body {
             -webkit-tap-highlight-color: transparent;
             overscroll-behavior-y: none;
@@ -43,7 +42,6 @@
             -ms-overflow-style: none;
             scrollbar-width: none;
         }
-        /* 부드러운 전환 효과 */
         .fade-in {
             animation: fadeIn 0.25s ease-out forwards;
         }
@@ -51,16 +49,19 @@
             from { opacity: 0; transform: translateY(6px); }
             to { opacity: 1; transform: translateY(0); }
         }
-        /* 체크박스 커스텀 애니메이션 */
         .task-check:checked + div .task-text {
             text-decoration: line-through;
             color: #9ca3af;
+        }
+        .laptop-scale-wrapper {
+            transform-origin: top center;
+            transition: transform 0.15s ease-out;
         }
     </style>
 </head>
 <body class="bg-slate-100 text-slate-800 antialiased flex justify-center h-dvh md:min-h-screen overflow-hidden md:overflow-auto md:py-6 md:px-4">
 
-    <!-- 앱 컨테이너 (모바일은 한 화면 고정, 태블릿/PC는 넓고 쾌적한 반응형 레이아웃) -->
+    <div id="laptop-scale-wrapper" class="laptop-scale-wrapper w-full flex justify-center">
     <div class="w-full max-w-md md:max-w-3xl lg:max-w-5xl bg-white h-dvh md:h-auto md:min-h-[calc(100vh-3rem)] md:rounded-3xl shadow-xl relative flex flex-col pb-16 md:pb-8 overflow-hidden">
         
         <!-- 상단 헤더 -->
@@ -71,7 +72,6 @@
                     <p class="text-[11px] md:text-xs text-slate-500 leading-tight" id="header-dday">오늘도 집중해서 목표를 달성해요! 🔥</p>
                 </div>
 
-                <!-- 계정 및 D-DAY 버튼 -->
                 <div class="flex items-center gap-1.5 md:gap-2">
                     <button type="button" onclick="openAccountModal()" class="px-2.5 py-1 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] md:text-xs font-semibold transition flex items-center gap-1">
                         <i class="fa-regular fa-user text-indigo-600"></i>
@@ -82,13 +82,12 @@
                     </button>
                 </div>
 
-                <!-- 태블릿/PC용 상단 탭 전환 바 -->
                 <div class="hidden md:flex items-center gap-1 bg-slate-100 p-1 rounded-2xl">
                     <button type="button" onclick="switchTab('planner')" id="desktop-nav-planner" class="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-white text-indigo-600 shadow-sm transition flex items-center gap-1.5">
-                        <i class="fa-solid fa-calendar-check"></i> 플래너
+                        <i class="fa-solid fa-calendar-check"></i> DAILY
                     </button>
                     <button type="button" onclick="switchTab('calendar')" id="desktop-nav-calendar" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold text-slate-500 hover:text-slate-800 transition flex items-center gap-1.5">
-                        <i class="fa-regular fa-calendar-days"></i> 달력
+                        <i class="fa-regular fa-calendar-days"></i> MONTHLY
                     </button>
                     <button type="button" onclick="switchTab('timer')" id="desktop-nav-timer" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold text-slate-500 hover:text-slate-800 transition flex items-center gap-1.5">
                         <i class="fa-solid fa-stopwatch"></i> 타이머
@@ -99,11 +98,10 @@
                 </div>
             </div>
 
-            <!-- 주간 날짜 선택기 (가로 스크롤 가능) -->
-            <div class="flex items-center justify-between gap-1 md:gap-2 overflow-x-auto no-scrollbar py-0.5" id="date-strip">
-                <!-- 자바스크립트로 날짜 버튼이 동적 생성됩니다 -->
-            </div>
-            <!-- 이번 주 목표 달성률 -->
+            <!-- 주간 날짜 선택기 -->
+            <div class="flex items-center justify-between gap-1 md:gap-2 overflow-x-auto no-scrollbar py-0.5" id="date-strip"></div>
+
+            <!-- 이번 주 목표 달성률 (일주일 플래너 자동 차감 반영) -->
             <div class="mt-1.5 pt-1.5 border-t border-slate-100 flex items-center justify-between gap-2 text-[10px] md:text-[11px]">
                 <span class="font-semibold text-slate-600 flex items-center gap-1 shrink-0">
                     <i class="fa-solid fa-chart-line text-indigo-500"></i> 이번 주 달성률
@@ -111,17 +109,17 @@
                 <div class="flex-1 bg-slate-100 rounded-full h-1.5 overflow-hidden">
                     <div id="weekly-progress-bar" class="bg-indigo-500 h-full rounded-full transition-all duration-300" style="width: 0%"></div>
                 </div>
-                <span id="weekly-progress-text" class="font-mono font-bold text-indigo-600 shrink-0">0% (0/0)</span>
+                <span id="weekly-progress-text" class="font-mono font-bold text-indigo-600 shrink-0">0%</span>
             </div>
         </header>
 
         <!-- 메인 콘텐츠 영역 -->
         <main class="flex-1 min-h-0 overflow-y-auto md:overflow-visible px-4 md:px-7 py-2.5 md:py-6 space-y-3 md:space-y-5 flex flex-col">
             
-            <!-- 탭 1: 오늘의 플래너 (기본 화면) -->
-            <div id="tab-planner" class="space-y-2.5 md:space-y-5 fade-in flex-1 min-h-0 flex flex-col">
-                <div class="grid grid-cols-1 lg:grid-cols-12 gap-2.5 md:gap-5 items-start flex-1 min-h-0">
-                    <div class="lg:col-span-5 space-y-2.5 md:space-y-4 shrink-0">
+            <!-- 탭 1: 데이 플래너 (기본 화면) -->
+            <div id="tab-planner" class="space-y-3 md:space-y-5 fade-in flex-1 min-h-0 flex flex-col">
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-3.5 md:gap-5 items-start flex-1 min-h-0">
+                    <div class="lg:col-span-5 space-y-3 md:space-y-4 shrink-0">
                         <!-- 진행률 & 공부 시간 요약 카드 -->
                         <div class="bg-gradient-to-br from-indigo-600 to-violet-600 rounded-2xl p-3.5 md:p-5 text-white shadow-md shadow-indigo-200">
                             <div class="flex justify-between items-start mb-2 md:mb-4">
@@ -137,66 +135,75 @@
                                     <p class="text-base md:text-xl font-bold font-mono tracking-tight" id="total-study-time">00:00:00</p>
                                 </div>
                             </div>
-                            <!-- 프로그레스 바 -->
                             <div class="w-full bg-white/20 rounded-full h-2 md:h-2.5 overflow-hidden">
                                 <div id="progress-bar" class="bg-white h-2 md:h-2.5 rounded-full transition-all duration-500 ease-out" style="width: 0%"></div>
                             </div>
                         </div>
 
-                        <!-- 빠른 할 일 입력 폼 -->
-                        <form id="quick-add-form" class="bg-slate-50 p-2.5 md:p-3.5 rounded-2xl border border-slate-200 focus-within:border-indigo-400 focus-within:ring-2 focus-within:ring-indigo-100 transition space-y-1.5 md:space-y-2 overflow-hidden">
-                            <div class="flex flex-wrap sm:flex-nowrap items-center gap-1.5 md:gap-2 min-w-0">
-                                <select id="subject-select" class="text-[11px] md:text-xs font-semibold bg-white border border-slate-200 rounded-lg px-2 py-1 text-slate-700 outline-none focus:border-indigo-400 shrink-0">
-                                    <option value="국어|bg-rose-100 text-rose-700">국어</option>
-                                    <option value="수학|bg-blue-100 text-blue-700">수학</option>
-                                    <option value="영어|bg-amber-100 text-amber-700">영어</option>
-                                    <option value="탐구|bg-emerald-100 text-emerald-700">탐구</option>
-                                    <option value="자격증|bg-purple-100 text-purple-700">자격증</option>
-                                    <option value="기타|bg-slate-200 text-slate-700">기타</option>
-                                </select>
-                                <input type="text" id="task-target-time" placeholder="목표 메모 (선택)" class="text-[11px] md:text-xs bg-white border border-slate-200 rounded-lg px-2 py-1 flex-1 min-w-0 outline-none focus:border-indigo-400">
+                        <!-- 1단계: WEEKLY 플래너 (보라색 톤으로 명확히 구분) -->
+                        <div class="bg-violet-50/80 border-2 border-violet-200 rounded-2xl p-3.5 md:p-4 space-y-3 shadow-sm">
+                            <div class="flex items-center justify-between border-b border-violet-200/70 pb-2">
+                                <div class="flex items-center gap-2">
+                                    <span class="w-6 h-6 rounded-lg bg-violet-600 text-white text-xs font-bold flex items-center justify-center shadow-sm">1</span>
+                                    <div>
+                                        <h2 class="text-xs md:text-sm font-extrabold text-violet-900 leading-tight">WEEKLY 플래너</h2>
+                                        <p class="text-[10px] text-violet-600 font-medium">이번 주 전체 목표량 설정</p>
+                                    </div>
+                                </div>
+                                <span id="weekly-plan-range-label" class="text-[10px] font-bold text-violet-700 bg-white border border-violet-200 px-2 py-0.5 rounded-full"></span>
                             </div>
-                            <!-- 페이지 및 목표 시간 입력 (학습 리스트 페이스 바용) -->
-                            <div class="grid grid-cols-3 gap-1.5 md:gap-2 min-w-0">
-                                <input type="number" id="task-start-page" placeholder="시작 p" min="1" class="text-[11px] md:text-xs bg-white border border-slate-200 rounded-lg px-1.5 py-1 text-center min-w-0 outline-none focus:border-indigo-400">
-                                <input type="number" id="task-end-page" placeholder="끝 p" min="1" class="text-[11px] md:text-xs bg-white border border-slate-200 rounded-lg px-1.5 py-1 text-center min-w-0 outline-none focus:border-indigo-400">
-                                <input type="number" id="task-hours" placeholder="목표 시간(h)" min="1" max="24" class="text-[11px] md:text-xs bg-white border border-slate-200 rounded-lg px-1.5 py-1 text-center min-w-0 outline-none focus:border-indigo-400">
+                            <form id="weekly-goal-form" class="flex items-center gap-1.5">
+                                <input type="text" id="weekly-goal-title" placeholder="주간 목표 (예: 시험공부1)" class="flex-1 min-w-0 bg-white border border-violet-200 rounded-xl px-3 py-2 text-xs outline-none focus:border-violet-500 focus:ring-2 focus:ring-violet-100" required>
+                                <input type="number" id="weekly-goal-total" placeholder="총 p" min="1" class="w-16 bg-white border border-violet-200 rounded-xl px-2 py-2 text-xs text-center font-mono font-bold outline-none focus:border-violet-500 focus:ring-2 focus:ring-violet-100" required>
+                                <button type="submit" class="px-3.5 py-2 rounded-xl bg-violet-600 hover:bg-violet-700 active:scale-95 text-white text-xs font-bold transition shrink-0 shadow-sm">추가</button>
+                            </form>
+                            <div id="weekly-goals-list" class="space-y-2 max-h-52 overflow-y-auto pr-0.5"></div>
+                        </div>
+                    </div>
+
+                    <!-- 2단계: DAILY 플래너 (파란색/인디고 톤으로 명확히 구분) -->
+                    <div class="lg:col-span-7 flex-1 min-h-0 flex flex-col bg-indigo-50/50 border-2 border-indigo-200 rounded-2xl p-3.5 md:p-4 space-y-3">
+                        <div class="flex justify-between items-center border-b border-indigo-200/70 pb-2 shrink-0">
+                            <div class="flex items-center gap-2">
+                                <span class="w-6 h-6 rounded-lg bg-indigo-600 text-white text-xs font-bold flex items-center justify-center shadow-sm">2</span>
+                                <div>
+                                    <h2 class="text-xs md:text-sm font-extrabold text-indigo-950 leading-tight">DAILY 플래너</h2>
+                                    <p class="text-[10px] text-indigo-600 font-medium">오늘 공부할 양 정하기 (완료 시 주간 목표에서 자동 차감)</p>
+                                </div>
+                            </div>
+                            <button onclick="clearCompletedTasks()" class="text-[11px] md:text-xs font-semibold text-indigo-500 hover:text-rose-500 transition shrink-0">완료 항목 삭제</button>
+                        </div>
+
+                        <!-- 빠른 할 일 / 하루 공부량 입력 폼 -->
+                        <form id="quick-add-form" class="bg-white p-2.5 md:p-3 rounded-2xl border border-indigo-200/80 shadow-sm focus-within:border-indigo-500 focus-within:ring-2 focus-within:ring-indigo-100 transition space-y-2 shrink-0">
+                            <div class="flex items-center gap-1.5 min-w-0">
+                                <select id="weekly-goal-select" onchange="handleWeeklyGoalSelectChange()" class="w-full text-[11px] md:text-xs font-semibold bg-indigo-50/60 border border-indigo-100 rounded-xl px-2.5 py-2 text-indigo-900 outline-none focus:border-indigo-400 truncate">
+                                    <option value="">WEEKLY 목표에서 선택 (직접 입력 가능)</option>
+                                </select>
                             </div>
                             <div class="flex items-center gap-1.5 md:gap-2 min-w-0">
-                                <input type="text" id="task-input" placeholder="공부할 책 이름이나 내용을 입력하세요..." class="flex-1 min-w-0 bg-white border border-slate-200 rounded-xl px-3 py-1.5 md:py-2 text-xs md:text-sm text-slate-800 placeholder-slate-400 outline-none focus:border-indigo-400" required>
+                                <input type="text" id="task-input" placeholder="오늘 공부할 내용 (예: 시험공부1)" class="flex-1 min-w-0 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs md:text-sm text-slate-800 placeholder-slate-400 outline-none focus:border-indigo-400 focus:bg-white" required>
+                                <input type="number" id="task-amount-input" placeholder="p" min="0" class="w-16 md:w-20 text-xs md:text-sm font-mono font-bold bg-slate-50 border border-slate-200 rounded-xl px-2 py-2 text-center outline-none focus:border-indigo-400 focus:bg-white" title="오늘 공부량(페이지)">
                                 <button type="submit" class="bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white w-9 h-9 md:w-10 md:h-10 rounded-xl flex items-center justify-center shadow-sm transition shrink-0">
                                     <i class="fa-solid fa-plus"></i>
                                 </button>
                             </div>
                         </form>
-                    </div>
-
-                    <!-- 할 일 목록 섹션 -->
-                    <div class="lg:col-span-7 flex-1 min-h-0 flex flex-col">
-                        <div class="flex justify-between items-center mb-1.5 md:mb-3 shrink-0">
-                            <h2 class="text-xs md:text-sm font-bold text-slate-800 flex items-center gap-1.5">
-                                <i class="fa-solid fa-list-check text-indigo-500"></i> 학습 리스트
-                            </h2>
-                            <button onclick="clearCompletedTasks()" class="text-[11px] md:text-xs text-slate-400 hover:text-rose-500 transition">완료 항목 삭제</button>
-                        </div>
                         
-                        <div id="task-list" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-1 gap-2 overflow-y-auto md:overflow-visible flex-1 min-h-0 pr-0.5">
-                            <!-- 할 일 아이템들이 여기에 렌더링됩니다 -->
-                        </div>
+                        <div id="task-list" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-1 gap-2 overflow-y-auto md:overflow-visible flex-1 min-h-0 pr-0.5"></div>
 
-                        <!-- 빈 상태 안내 -->
-                        <div id="empty-state" class="hidden flex-col items-center justify-center py-6 md:py-12 text-center bg-slate-50/60 rounded-2xl border border-dashed border-slate-200 flex-1 min-h-[110px]">
-                            <div class="w-11 h-11 md:w-16 md:h-16 bg-white rounded-full flex items-center justify-center mb-2 text-slate-300 text-lg md:text-2xl shadow-sm">
+                        <div id="empty-state" class="hidden flex-col items-center justify-center py-6 md:py-10 text-center bg-white/80 rounded-2xl border border-dashed border-indigo-200 flex-1 min-h-[110px]">
+                            <div class="w-11 h-11 md:w-14 md:h-14 bg-indigo-50 rounded-full flex items-center justify-center mb-2 text-indigo-300 text-lg md:text-xl">
                                 <i class="fa-regular fa-pen-to-square"></i>
                             </div>
-                            <p class="text-xs md:text-sm font-medium text-slate-500">등록된 학습 계획이 없어요</p>
-                            <p class="text-[11px] md:text-xs text-slate-400 mt-0.5">위 입력창에 오늘 공부할 내용을 추가해 보세요!</p>
+                            <p class="text-xs md:text-sm font-semibold text-slate-600">오늘 공부할 양이 아직 없어요</p>
+                            <p class="text-[11px] md:text-xs text-slate-400 mt-0.5">위 드롭다운에서 WEEKLY 목표를 고르거나 직접 입력해 보세요!</p>
                         </div>
                     </div>
                 </div>
             </div>
 
-            <!-- 탭 2: 스톱워치 타이머 -->
+            <!-- 탭 2: 타이머 (기존 UI 유지) -->
             <div id="tab-timer" class="hidden space-y-6 fade-in py-4 max-w-md mx-auto">
                 <div class="text-center">
                     <span class="inline-block px-3 py-1 bg-indigo-50 text-indigo-600 text-xs font-semibold rounded-full mb-2">집중 모드</span>
@@ -204,7 +211,6 @@
                     <p class="text-xs text-slate-500 mt-1">측정된 시간은 오늘의 누적 공부 시간에 자동 저장됩니다.</p>
                 </div>
 
-                <!-- 타이머 모드 전환 (일반 타이머 / 사용자 타이머) -->
                 <div class="grid grid-cols-2 gap-1.5 bg-slate-100 p-1 rounded-2xl">
                     <button type="button" id="timer-mode-normal" onclick="switchTimerMode('normal')" class="py-2 text-xs font-bold rounded-xl bg-white text-indigo-600 shadow-sm transition">
                         일반 타이머
@@ -214,19 +220,20 @@
                     </button>
                 </div>
 
-                <!-- 모드 1: 일반 타이머 (기존 누적 스톱워치) -->
                 <div id="timer-panel-normal" class="space-y-6">
-                    <!-- 타이머 원형 디스플레이 -->
                     <div class="relative w-64 h-64 mx-auto flex items-center justify-center">
-                        <div class="absolute inset-0 rounded-full border-8 border-slate-100"></div>
-                        <div id="timer-ring" class="absolute inset-0 rounded-full border-8 border-indigo-500 border-t-transparent transition-all duration-300" style="transform: rotate(0deg); opacity: 0.2;"></div>
+                        <svg class="absolute inset-0 w-full h-full -rotate-90" viewBox="0 0 256 256">
+                            <circle cx="128" cy="128" r="116" fill="none" stroke="#f1f5f9" stroke-width="12" />
+                            <circle id="timer-progress-circle" cx="128" cy="128" r="116" fill="none" stroke="#4f46e5" stroke-width="12" stroke-linecap="round"
+                                stroke-dasharray="728.85" stroke-dashoffset="0"
+                                class="transition-all duration-500 ease-linear" />
+                        </svg>
                         <div class="text-center z-10">
                             <div id="timer-display" class="text-4xl font-bold font-mono text-slate-800 tracking-tight">00:00:00</div>
                             <p id="timer-status" class="text-xs font-medium text-slate-400 mt-2">대기 중</p>
                         </div>
                     </div>
 
-                    <!-- 타이머 컨트롤 버튼 -->
                     <div class="flex justify-center items-center gap-4">
                         <button id="timer-toggle-btn" onclick="toggleTimer()" class="w-32 py-3.5 rounded-2xl bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white font-semibold shadow-md shadow-indigo-200 flex items-center justify-center gap-2 transition">
                             <i class="fa-solid fa-play"></i> <span>시작</span>
@@ -235,11 +242,15 @@
                             <i class="fa-solid fa-rotate-right"></i>
                         </button>
                     </div>
+
+                    <div class="pt-2">
+                        <button type="button" onclick="completeTodayStudy()" class="w-full py-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white text-sm font-bold shadow-md shadow-emerald-100 flex items-center justify-center gap-2 transition">
+                            <i class="fa-solid fa-circle-check"></i> <span>오늘의 공부 완료</span>
+                        </button>
+                    </div>
                 </div>
 
-                <!-- 모드 2: 사용자 타이머 (집중/휴식/사이클 자동 전환) -->
                 <div id="timer-panel-custom" class="hidden space-y-6">
-                    <!-- 집중/휴식 시간 및 사이클 설정 -->
                     <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3.5 space-y-3">
                         <div class="grid grid-cols-3 gap-2">
                             <div>
@@ -251,28 +262,36 @@
                                 <input type="number" id="custom-break-minutes" min="1" max="60" value="5" onchange="applyCustomTimerSettings()" class="w-full bg-white border border-slate-200 rounded-xl px-2.5 py-2 text-sm font-mono font-bold text-slate-800 text-center outline-none focus:border-emerald-400">
                             </div>
                             <div>
-                                <label for="custom-target-cycles" class="block text-[11px] font-bold text-slate-600 mb-1">반복 사이클</label>
+                                <label for="custom-target-cycles" class="block text-[11px] font-bold text-slate-600 mb-1">반복 횟수</label>
                                 <input type="number" id="custom-target-cycles" min="1" max="20" value="4" onchange="applyCustomTimerSettings()" class="w-full bg-white border border-slate-200 rounded-xl px-2.5 py-2 text-sm font-mono font-bold text-slate-800 text-center outline-none focus:border-violet-400">
                             </div>
                         </div>
                         <div class="flex items-center justify-between text-[11px] text-slate-500">
-                            <span>진행 사이클: <strong id="custom-cycle-count" class="text-indigo-600 font-mono">0 / 4회</strong></span>
-                            <button type="button" onclick="skipCustomPhase()" class="text-indigo-600 hover:text-indigo-800 font-semibold underline">다음 단계로 전환</button>
+                            <span>진행 횟수: <strong id="custom-cycle-count" class="text-indigo-600 font-mono">0 / 4회</strong></span>
+                            <span class="text-[10px] text-slate-400">1회 = 집중 + 휴식</span>
                         </div>
                     </div>
 
-                    <!-- 원형 카운트다운 디스플레이 -->
                     <div class="relative w-64 h-64 mx-auto flex items-center justify-center">
-                        <div class="absolute inset-0 rounded-full border-8 border-slate-100"></div>
-                        <div id="custom-timer-ring" class="absolute inset-0 rounded-full border-8 border-indigo-500 border-t-transparent transition-all duration-300" style="transform: rotate(0deg); opacity: 0.25;"></div>
+                        <svg class="absolute inset-0 w-full h-full -rotate-90" viewBox="0 0 256 256">
+                            <circle cx="128" cy="128" r="116" fill="none" stroke="#f1f5f9" stroke-width="14" />
+                            <circle id="custom-focus-bg-circle" cx="128" cy="128" r="116" fill="none" stroke="#fee2e2" stroke-width="14" stroke-dasharray="607.37 728.85" stroke-dashoffset="0" />
+                            <circle id="custom-break-bg-circle" cx="128" cy="128" r="116" fill="none" stroke="#dcfce7" stroke-width="14" stroke-dasharray="121.48 728.85" stroke-dashoffset="-607.37" />
+                            <circle id="custom-focus-progress-circle" cx="128" cy="128" r="116" fill="none" stroke="#ef4444" stroke-width="14" stroke-linecap="butt" stroke-dasharray="607.37 728.85" stroke-dashoffset="0" class="transition-all duration-500 ease-linear" />
+                            <circle id="custom-break-progress-circle" cx="128" cy="128" r="116" fill="none" stroke="#22c55e" stroke-width="14" stroke-linecap="butt" stroke-dasharray="121.48 728.85" stroke-dashoffset="-607.37" class="transition-all duration-500 ease-linear" />
+                        </svg>
                         <div class="text-center z-10">
-                            <span id="custom-phase-badge" class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-indigo-100 text-indigo-700 mb-1.5">집중 시간</span>
+                            <span id="custom-phase-badge" class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-rose-100 text-rose-700 mb-1.5">집중 시간</span>
                             <div id="custom-timer-display" class="text-4xl font-bold font-mono text-slate-800 tracking-tight">25:00</div>
                             <p id="custom-timer-status" class="text-xs font-medium text-slate-400 mt-2">집중 시간이 끝나면 휴식 타이머가 시작돼요</p>
                         </div>
                     </div>
 
-                    <!-- 사용자 타이머 컨트롤 버튼 -->
+                    <div class="flex justify-center items-center gap-4 text-[11px] font-semibold text-slate-500 -mt-3">
+                        <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-red-500 inline-block"></span>집중 시간</span>
+                        <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-green-500 inline-block"></span>휴식 시간</span>
+                    </div>
+
                     <div class="flex justify-center items-center gap-4">
                         <button id="custom-timer-toggle-btn" onclick="toggleCustomTimer()" class="w-32 py-3.5 rounded-2xl bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white font-semibold shadow-md shadow-indigo-200 flex items-center justify-center gap-2 transition">
                             <i class="fa-solid fa-play"></i> <span>시작</span>
@@ -282,38 +301,18 @@
                         </button>
                     </div>
                 </div>
-
-                <!-- 오늘의 공부 완료 저장 버튼 -->
-                <div class="pt-2">
-                    <button type="button" onclick="completeTodayStudy()" class="w-full py-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white text-sm font-bold shadow-md shadow-emerald-100 flex items-center justify-center gap-2 transition">
-                        <i class="fa-solid fa-circle-check"></i> <span>오늘의 공부 완료</span>
-                    </button>
-                </div>
             </div>
 
-            <!-- 탭 4: 달력 (일주일 / 한달 플래너 페이지) -->
+            <!-- 탭 4: 달력 (4. MONTHLY 플래너 정리) -->
             <div id="tab-calendar" class="hidden space-y-4 fade-in">
                 <div class="flex justify-between items-center">
-                    <h2 class="text-lg font-bold text-slate-800" id="overview-title">플래너 모아보기</h2>
+                    <h2 class="text-lg font-bold text-slate-800" id="overview-title">MONTHLY 플래너</h2>
                 </div>
-                <!-- 주간 / 월간 탭 전환 -->
-                <div class="grid grid-cols-2 max-w-md gap-1.5 bg-slate-100 p-1 rounded-2xl">
-                    <button type="button" id="overview-tab-week" onclick="switchOverviewTab('week')" class="py-2 text-xs font-semibold rounded-xl text-slate-500 hover:text-slate-700 transition">
-                        일주일 플래너
-                    </button>
-                    <button type="button" id="overview-tab-month" onclick="switchOverviewTab('month')" class="py-2 text-xs font-bold rounded-xl bg-white text-indigo-600 shadow-sm transition">
-                        한달 플래너
-                    </button>
-                </div>
-                <!-- 주간/월간 콘텐츠 영역 -->
-                <div id="overview-content" class="space-y-2.5 pb-2">
-                    <!-- JS로 동적 렌더링 -->
-                </div>
+                <div id="overview-content" class="space-y-2.5 pb-2"></div>
             </div>
 
-            <!-- 탭 5: 사진 복습 퀴즈 -->
+            <!-- 탭 5: 복습 퀴즈 (기존 UI 유지) -->
             <div id="tab-review" class="hidden space-y-4 fade-in max-w-3xl mx-auto">
-                <!-- 복습 서브탭 전환 바 -->
                 <div class="grid grid-cols-2 gap-1.5 bg-slate-100 p-1 rounded-2xl">
                     <button type="button" id="review-subtab-photo" onclick="switchReviewSubTab('photo')" class="py-2 text-xs font-bold rounded-xl bg-white text-indigo-600 shadow-sm transition flex items-center justify-center gap-1.5">
                         <i class="fa-solid fa-camera"></i> 사진 복습 퀴즈
@@ -323,7 +322,6 @@
                     </button>
                 </div>
 
-                <!-- 서브탭 1: 사진 복습 퀴즈 -->
                 <div id="review-panel-photo" class="bg-indigo-50/70 border border-indigo-100 rounded-2xl p-4 md:p-6 space-y-4">
                     <div>
                         <h2 class="text-sm md:text-base font-bold text-indigo-900 flex items-center gap-1.5">
@@ -358,23 +356,17 @@
                         <i class="fa-solid fa-spinner fa-spin text-indigo-600 text-xl mb-2"></i>
                         <p class="text-xs font-semibold text-slate-700">사진 속 학습 내용을 분석해 퀴즈를 만들고 있어요...</p>
                     </div>
-
                     <div id="review-quiz-error" class="hidden bg-rose-50 border border-rose-200 text-rose-700 rounded-2xl p-3.5 text-xs font-medium"></div>
-
                     <div id="review-quiz-container" class="space-y-3"></div>
-
                     <div id="review-quiz-result" class="hidden bg-white border border-indigo-200 rounded-2xl p-4 flex items-center justify-between gap-3">
                         <div>
                             <p class="text-[11px] font-semibold text-indigo-500">복습 퀴즈 결과</p>
                             <p id="review-score-text" class="text-base font-bold text-slate-900 mt-0.5">0 / 0 정답</p>
                         </div>
-                        <button type="button" onclick="resetReviewQuiz()" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition">
-                            다시 풀기
-                        </button>
+                        <button type="button" onclick="resetReviewQuiz()" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition">다시 풀기</button>
                     </div>
                 </div>
 
-                <!-- 서브탭 2: 기출 문제 퀴즈 (PDF 업로드) -->
                 <div id="review-panel-pdf" class="hidden bg-violet-50/70 border border-violet-100 rounded-2xl p-4 md:p-6 space-y-4">
                     <div>
                         <h2 class="text-sm md:text-base font-bold text-violet-950 flex items-center gap-1.5">
@@ -402,7 +394,6 @@
                         </div>
                     </div>
 
-                    <!-- Gemini API 키 설정 (미리보기/외부 호스팅용) -->
                     <div class="bg-white border border-violet-100 rounded-2xl p-3 space-y-2">
                         <div class="flex items-center justify-between gap-2">
                             <label for="gemini-api-key-input" class="text-[11px] font-bold text-slate-700">Gemini API 키 (브라우저 저장)</label>
@@ -418,34 +409,29 @@
                         <i class="fa-solid fa-spinner fa-spin text-violet-600 text-xl mb-2"></i>
                         <p class="text-xs font-semibold text-slate-700">PDF 기출 문제를 읽고 퀴즈 형태로 구성하고 있어요...</p>
                     </div>
-
                     <div id="pdf-quiz-error" class="hidden bg-rose-50 border border-rose-200 text-rose-700 rounded-2xl p-3.5 text-xs font-medium"></div>
-
                     <div id="pdf-quiz-container" class="space-y-3"></div>
-
                     <div id="pdf-quiz-result" class="hidden bg-white border border-violet-200 rounded-2xl p-4 flex items-center justify-between gap-3">
                         <div>
                             <p class="text-[11px] font-semibold text-violet-600">기출 문제 퀴즈 결과</p>
                             <p id="pdf-score-text" class="text-base font-bold text-slate-900 mt-0.5">0 / 0 정답</p>
                         </div>
-                        <button type="button" onclick="resetPdfQuiz()" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition">
-                            다시 풀기
-                        </button>
+                        <button type="button" onclick="resetPdfQuiz()" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition">다시 풀기</button>
                     </div>
                 </div>
             </div>
 
         </main>
 
-        <!-- 하단 네비게이션 바 (모바일 전용, 태블릿/PC는 상단 탭 사용) -->
+        <!-- 하단 네비게이션 바 (모바일 전용) -->
         <nav class="md:hidden fixed bottom-0 w-full max-w-md bg-white/95 backdrop-blur-md border-t border-slate-100 px-3 py-1.5 flex justify-around items-center z-30">
             <button onclick="switchTab('planner')" id="nav-planner" class="flex flex-col items-center gap-0.5 text-indigo-600 p-1 rounded-xl transition">
                 <i class="fa-solid fa-calendar-check text-base"></i>
-                <span class="text-[10px] font-semibold">플래너</span>
+                <span class="text-[10px] font-semibold">DAILY</span>
             </button>
             <button onclick="switchTab('calendar')" id="nav-calendar" class="flex flex-col items-center gap-0.5 text-slate-400 hover:text-slate-600 p-1 rounded-xl transition">
                 <i class="fa-regular fa-calendar-days text-base"></i>
-                <span class="text-[10px] font-medium">달력</span>
+                <span class="text-[10px] font-medium">MONTHLY</span>
             </button>
             <button onclick="switchTab('timer')" id="nav-timer" class="flex flex-col items-center gap-0.5 text-slate-400 hover:text-slate-600 p-1 rounded-xl transition">
                 <i class="fa-solid fa-stopwatch text-base"></i>
@@ -457,7 +443,7 @@
             </button>
         </nav>
 
-        <!-- 설정 / D-Day 모달 -->
+        <!-- D-Day 모달 -->
         <div id="settings-modal" class="hidden fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-sm flex items-end sm:items-center justify-center p-4">
             <div class="bg-white w-full max-w-sm rounded-3xl p-6 shadow-2xl fade-in">
                 <div class="flex justify-between items-center mb-4">
@@ -483,7 +469,7 @@
             </div>
         </div>
 
-        <!-- 계정 로그인 / 회원가입 모달 -->
+        <!-- 계정 모달 -->
         <div id="account-modal" class="hidden fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-sm flex items-end sm:items-center justify-center p-4">
             <div class="bg-white w-full max-w-sm rounded-3xl p-6 shadow-2xl fade-in">
                 <div class="flex justify-between items-center mb-3">
@@ -518,18 +504,14 @@
             </div>
         </div>
 
-        <!-- 토스트 메시지 (alert 대체) -->
         <div id="toast" class="fixed top-6 left-1/2 -translate-x-1/2 bg-slate-800 text-white text-xs font-medium px-4 py-2.5 rounded-full shadow-lg opacity-0 pointer-events-none transition-all duration-300 z-50">
             저장되었습니다.
         </div>
-
-        <!-- 100% 달성 폭죽 캔버스 -->
         <canvas id="fireworks-canvas" class="fixed inset-0 w-full h-full pointer-events-none z-50 hidden"></canvas>
-
+    </div>
     </div>
 
     <script>
-        // --- 상태 관리 및 초기화 ---
         const STORAGE_KEY_BASE = 'mobile_study_planner_data_v1';
         const PERSONAL_USER_KEY = 'mobile_study_planner_user_id_v1';
         const GEMINI_API_KEY_STORAGE = 'mobile_study_planner_gemini_key_v1';
@@ -538,17 +520,17 @@
         let isTimerRunning = false;
         let timerSeconds = 0;
 
-        // 사용자 타이머(집중/휴식 자동 전환) 상태
-        let currentTimerMode = 'normal'; // 'normal' | 'custom'
+        let currentTimerMode = 'normal';
         let customTimerInterval = null;
         let isCustomTimerRunning = false;
-        let customPhase = 'focus'; // 'focus' | 'break'
+        let customPhase = 'focus';
         let customFocusSeconds = 25 * 60;
         let customBreakSeconds = 5 * 60;
         let customRemainingSeconds = 25 * 60;
         let customCompletedCycles = 0;
         let customTargetCycles = 4;
         let isCustomTimerCompleted = false;
+
         let celebrated100Dates = new Set();
         let fireworksAnimationId = null;
         let isApplyingCloudSnapshot = false;
@@ -556,13 +538,6 @@
         let cloudDb = null;
         let cloudDocRef = null;
         let cloudSaveTimer = null;
-
-        // 달력/오버뷰 상태 관리
-        let currentOverviewTab = 'month';
-        let selectedDateRange = [];
-        let isDraggingCalendar = false;
-        let dragStartDateStr = null;
-        let dragEndDateStr = null;
 
         function getPersonalUserKey() {
             try {
@@ -579,18 +554,20 @@
 
         const STORAGE_KEY = `${STORAGE_KEY_BASE}_${getPersonalUserKey()}`;
 
-        // 기본 데이터 구조
+        // 단순화된 데이터 구조:
+        // weeklyGoals: { 'YYYY-WW': [ { id, subject, color, title, totalAmount } ] }
+        // tasks: { 'YYYY-MM-DD': [ { id, weeklyGoalId, subject, color, text, amount, target, done } ] }
         let appData = {
-            tasks: {},     // { 'YYYY-MM-DD': [ { id, subject, color, text, target, done } ] }
-            books: {},     // { 'YYYY-MM-DD': [ { id, name, startPage, endPage, hours, checkedHours: [] } ] }
-            studyTime: {}, // { 'YYYY-MM-DD': seconds }
-            memos: {},     // { 'YYYY-MM-DD': '메모 내용' }
-            monthlyTodos: {}, // { 'YYYY-MM': [ { id, text, done } ] }
-            monthlyGoals: {}, // { 'YYYY-MM': '이번 달 목표' }
+            weeklyGoals: {},
+            tasks: {},
+            books: {},
+            studyTime: {},
+            memos: {},
+            monthlyTodos: {},
+            monthlyGoals: {},
             dday: { title: '', date: '' }
         };
 
-        // 오늘 날짜 문자열 반환 (YYYY-MM-DD)
         function getTodayStr(dateObj = new Date()) {
             const y = dateObj.getFullYear();
             const m = String(dateObj.getMonth() + 1).padStart(2, '0');
@@ -598,9 +575,15 @@
             return `${y}-${m}-${d}`;
         }
 
+        function getWeekKey(dateStr = currentDateStr) {
+            const weekDates = getWeekDates(dateStr);
+            return getTodayStr(weekDates[0]); // 해당 주 일요일 YYYY-MM-DD
+        }
+
         function normalizeAppData(parsed) {
             if (!parsed || typeof parsed !== 'object') return;
             appData = {
+                weeklyGoals: parsed.weeklyGoals || {},
                 tasks: parsed.tasks || {},
                 books: parsed.books || {},
                 studyTime: parsed.studyTime || {},
@@ -611,19 +594,15 @@
             };
         }
 
-        // 로컬 스토리지 불러오기
         function loadData() {
             try {
                 const saved = localStorage.getItem(STORAGE_KEY);
-                if (saved) {
-                    normalizeAppData(JSON.parse(saved));
-                }
+                if (saved) normalizeAppData(JSON.parse(saved));
             } catch (e) {
                 console.error('데이터 불러오기 실패:', e);
             }
         }
 
-        // 로컬 + 클라우드 저장하기
         function saveData() {
             try {
                 localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
@@ -647,21 +626,18 @@
                 renderDday();
                 updateHeaderMonth(new Date());
                 renderDateStrip();
+                renderWeeklyGoals();
+                renderWeeklyGoalSelect();
                 renderTasks();
                 updateStudyTimeDisplay();
                 if (!document.getElementById('tab-calendar').classList.contains('hidden')) {
-                    if (currentOverviewTab === 'week') {
-                        renderWeeklyOverview();
-                    } else {
-                        renderMonthlyOverview();
-                    }
+                    renderMonthlyOverview();
                 }
             } finally {
                 isApplyingCloudSnapshot = false;
             }
         }
 
-        // 토스트 알림 띄우기
         function showToast(msg) {
             const toast = document.getElementById('toast');
             toast.textContent = msg;
@@ -673,13 +649,11 @@
             }, 2000);
         }
 
-        // --- 주간 날짜 스트립 렌더링 ---
         function getWeekDates(baseDateStr = currentDateStr) {
             const [y, m, d] = baseDateStr.split('-').map(Number);
             const baseDate = new Date(y, m - 1, d);
             const sunday = new Date(baseDate);
             sunday.setDate(baseDate.getDate() - baseDate.getDay());
-
             const dates = [];
             for (let i = 0; i < 7; i++) {
                 const dayObj = new Date(sunday);
@@ -689,78 +663,57 @@
             return dates;
         }
 
-        function updateWeeklyProgress() {
-            const weekDates = getWeekDates(currentDateStr);
-            const weekDateStrs = weekDates.map(d => getTodayStr(d));
-            let totalTasks = 0;
-            let completedTasks = 0;
-
-            weekDateStrs.forEach(dateStr => {
-                const tasks = appData.tasks[dateStr] || [];
-                totalTasks += tasks.length;
-                completedTasks += tasks.filter(t => t.done).length;
-            });
-
-            const rangeRegex = /(\d+)\s*~\s*(\d+)\s*페이지?/;
-            const weeklyPageGoals = [];
-            const dailyPageLogs = [];
+        // 주간 목표에서 "이번 주 데이 플래너에 배정한 총량"과 "완료한 공부량" 계산
+        function getWeeklyGoalStats(goal, weekDateStrs) {
+            let allocated = 0;
+            let studied = 0;
 
             weekDateStrs.forEach(dateStr => {
                 const tasks = appData.tasks[dateStr] || [];
                 tasks.forEach(task => {
-                    const match = (task.text || '').match(rangeRegex);
-                    if (!match) return;
-                    const start = parseInt(match[1], 10);
-                    const end = parseInt(match[2], 10);
-                    if (isNaN(start) || isNaN(end) || end < start) return;
-
-                    const subjectKey = (task.subject || '').trim();
-                    const label = (task.text || '').replace(rangeRegex, '').trim();
-                    const entry = { dateStr, subjectKey, label, start, end, done: !!task.done };
-
-                    if (task.isWeeklyGoal) {
-                        weeklyPageGoals.push(entry);
-                    } else {
-                        dailyPageLogs.push(entry);
-                    }
+                    const matched = task.weeklyGoalId === goal.id ||
+                        (!task.weeklyGoalId && task.text === goal.title);
+                    if (!matched) return;
+                    const amt = Number(task.amount) || 0;
+                    allocated += amt;
+                    if (task.done) studied += amt;
                 });
             });
 
-            let pageGoalTotalUnits = 0;
-            let pageGoalCompletedUnits = 0;
+            const remaining = Math.max(0, (Number(goal.totalAmount) || 0) - studied);
+            return { allocated, studied, remaining };
+        }
 
-            weeklyPageGoals.forEach(goal => {
-                const goalPages = new Set();
-                for (let p = goal.start; p <= goal.end; p++) goalPages.add(p);
+        function updateWeeklyProgress() {
+            const weekDates = getWeekDates(currentDateStr);
+            const weekDateStrs = weekDates.map(d => getTodayStr(d));
+            const weekKey = getWeekKey(currentDateStr);
+            const goals = appData.weeklyGoals[weekKey] || [];
 
-                const matchedLogs = dailyPageLogs.filter(log => {
-                    const sameSubject = !goal.subjectKey || goal.subjectKey === '기타' || log.subjectKey === goal.subjectKey;
-                    const sameLabel = !goal.label || !log.label || log.label.includes(goal.label) || goal.label.includes(log.label);
-                    return sameSubject && sameLabel;
+            let percent = 0;
+            if (goals.length > 0) {
+                let totalGoal = 0;
+                let totalStudied = 0;
+                goals.forEach(g => {
+                    const amt = Number(g.totalAmount) || 0;
+                    const stats = getWeeklyGoalStats(g, weekDateStrs);
+                    totalGoal += amt;
+                    totalStudied += Math.min(amt, stats.studied);
                 });
-
-                const donePages = new Set();
-                matchedLogs.forEach(log => {
-                    const start = Math.max(goal.start, log.start);
-                    const end = Math.min(goal.end, log.end);
-                    for (let p = start; p <= end; p++) donePages.add(p);
+                percent = totalGoal === 0 ? 0 : Math.round((totalStudied / totalGoal) * 100);
+            } else {
+                let totalTasks = 0;
+                let doneTasks = 0;
+                weekDateStrs.forEach(dateStr => {
+                    const tasks = appData.tasks[dateStr] || [];
+                    totalTasks += tasks.length;
+                    doneTasks += tasks.filter(t => t.done).length;
                 });
-
-                const totalLen = goalPages.size;
-                const remainingLen = Math.max(0, totalLen - donePages.size);
-                const doneLen = goal.done ? totalLen : (totalLen - remainingLen);
-
-                pageGoalTotalUnits += totalLen;
-                pageGoalCompletedUnits += doneLen;
-            });
-
-            const combinedTotal = totalTasks + pageGoalTotalUnits;
-            const combinedCompleted = completedTasks + pageGoalCompletedUnits;
-            const percent = combinedTotal === 0 ? 0 : Math.round((combinedCompleted / combinedTotal) * 100);
+                percent = totalTasks === 0 ? 0 : Math.round((doneTasks / totalTasks) * 100);
+            }
 
             const barEl = document.getElementById('weekly-progress-bar');
             const textEl = document.getElementById('weekly-progress-text');
-
             if (barEl) barEl.style.width = `${percent}%`;
             if (textEl) textEl.textContent = `${percent}%`;
         }
@@ -784,24 +737,22 @@
                         ? 'bg-indigo-600 text-white shadow-md shadow-indigo-200' 
                         : 'bg-white text-slate-600 hover:bg-slate-50 border border-transparent hover:border-slate-200'
                 }`;
-                
                 btn.innerHTML = `
                     <span class="text-[9px] md:text-xs font-medium leading-none ${isSelected ? 'text-indigo-200' : (d.getDay() === 0 ? 'text-rose-400' : (d.getDay() === 6 ? 'text-blue-400' : 'text-slate-400'))}">${dayNames[d.getDay()]}</span>
                     <span class="text-xs md:text-base font-bold mt-0.5 leading-none">${d.getDate()}</span>
                     ${isToday && !isSelected ? '<span class="w-1 h-1 rounded-full bg-indigo-500 mt-0.5"></span>' : ''}
                 `;
-
                 btn.onclick = () => {
                     currentDateStr = dateStr;
                     updateHeaderMonth(d);
                     renderDateStrip();
+                    renderWeeklyGoals();
+                    renderWeeklyGoalSelect();
                     renderTasks();
                     updateStudyTimeDisplay();
                 };
-
                 container.appendChild(btn);
             });
-
             updateWeeklyProgress();
         }
 
@@ -809,13 +760,163 @@
             document.getElementById('header-month').textContent = `${dateObj.getFullYear()}년 ${dateObj.getMonth() + 1}월`;
         }
 
-        // --- 할 일(Task) 관리 ---
+        // --- 1단계: WEEKLY 플래너 렌더링 및 추가 ---
+        function renderWeeklyGoals() {
+            const listEl = document.getElementById('weekly-goals-list');
+            const labelEl = document.getElementById('weekly-plan-range-label');
+            if (!listEl) return;
+
+            const weekDates = getWeekDates(currentDateStr);
+            const weekDateStrs = weekDates.map(d => getTodayStr(d));
+            const weekKey = getWeekKey(currentDateStr);
+            const goals = appData.weeklyGoals[weekKey] || [];
+
+            if (labelEl) {
+                const start = weekDates[0];
+                const end = weekDates[6];
+                labelEl.textContent = `${start.getMonth() + 1}/${start.getDate()} ~ ${end.getMonth() + 1}/${end.getDate()}`;
+            }
+
+            if (goals.length === 0) {
+                listEl.innerHTML = '<p class="text-[11px] text-violet-400 text-center py-3 bg-white/60 rounded-xl border border-dashed border-violet-200">이번 주 목표를 먼저 추가해 보세요.</p>';
+                return;
+            }
+
+            listEl.innerHTML = goals.map(goal => {
+                const stats = getWeeklyGoalStats(goal, weekDateStrs);
+                const total = Number(goal.totalAmount) || 0;
+                const pct = total === 0 ? 0 : Math.min(100, Math.round((stats.studied / total) * 100));
+
+                return `
+                    <div class="bg-white border border-violet-100 rounded-xl p-2.5 space-y-1.5 shadow-sm">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="text-xs font-bold text-slate-800 truncate">${escapeHtml(goal.title)}</span>
+                            <div class="flex items-center gap-1.5 shrink-0">
+                                <button type="button" onclick="assignWeeklyGoalToToday('${goal.id}')" class="text-[10px] font-bold px-2 py-0.5 rounded-lg bg-violet-100 text-violet-700 hover:bg-violet-200 transition">+ 오늘로</button>
+                                <button type="button" onclick="deleteWeeklyGoal('${goal.id}')" class="text-slate-300 hover:text-rose-500 text-xs px-0.5"><i class="fa-solid fa-xmark"></i></button>
+                            </div>
+                        </div>
+                        <div class="flex items-center justify-between text-[11px] text-slate-600">
+                            <span>총 ${total}p · 완료 ${stats.studied}p</span>
+                            <span class="font-mono font-bold text-violet-600">남음 ${stats.remaining}p</span>
+                        </div>
+                        <div class="w-full bg-violet-100 rounded-full h-1.5 overflow-hidden">
+                            <div class="bg-violet-600 h-full rounded-full transition-all" style="width: ${pct}%"></div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+            renderWeeklyGoalSelect();
+        }
+
+        // 데이 플래너 추가 폼의 "WEEKLY 목표 선택" 드롭다운 동기화
+        function renderWeeklyGoalSelect() {
+            const selectEl = document.getElementById('weekly-goal-select');
+            if (!selectEl) return;
+
+            const prevValue = selectEl.value;
+            const weekDates = getWeekDates(currentDateStr);
+            const weekDateStrs = weekDates.map(d => getTodayStr(d));
+            const weekKey = getWeekKey(currentDateStr);
+            const goals = appData.weeklyGoals[weekKey] || [];
+
+            let optionsHtml = '<option value="">WEEKLY 목표에서 선택 (직접 입력 가능)</option>';
+            goals.forEach(goal => {
+                const stats = getWeeklyGoalStats(goal, weekDateStrs);
+                const label = `${goal.title} (남음 ${stats.remaining}p / 총 ${goal.totalAmount}p)`;
+                optionsHtml += `<option value="${escapeHtml(goal.id)}">${escapeHtml(label)}</option>`;
+            });
+
+            selectEl.innerHTML = optionsHtml;
+            if (prevValue && goals.some(g => g.id === prevValue)) {
+                selectEl.value = prevValue;
+            }
+        }
+
+        function handleWeeklyGoalSelectChange() {
+            const selectEl = document.getElementById('weekly-goal-select');
+            const goalId = selectEl ? selectEl.value : '';
+            if (!goalId) return;
+
+            const weekDates = getWeekDates(currentDateStr);
+            const weekDateStrs = weekDates.map(d => getTodayStr(d));
+            const weekKey = getWeekKey(currentDateStr);
+            const goals = appData.weeklyGoals[weekKey] || [];
+            const goal = goals.find(g => g.id === goalId);
+            if (!goal) return;
+
+            const titleInput = document.getElementById('task-input');
+            const amountInput = document.getElementById('task-amount-input');
+
+            if (titleInput) titleInput.value = goal.title;
+            if (amountInput) {
+                const stats = getWeeklyGoalStats(goal, weekDateStrs);
+                amountInput.value = String(Math.max(1, stats.remaining || 10));
+            }
+        }
+
+        document.getElementById('weekly-goal-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const title = document.getElementById('weekly-goal-title').value.trim();
+            const totalAmount = Math.max(1, parseInt(document.getElementById('weekly-goal-total').value || '0', 10));
+            if (!title) return;
+
+            const weekKey = getWeekKey(currentDateStr);
+            if (!appData.weeklyGoals[weekKey]) appData.weeklyGoals[weekKey] = [];
+            appData.weeklyGoals[weekKey].unshift({
+                id: 'wg_' + Date.now(),
+                title,
+                totalAmount
+            });
+
+            document.getElementById('weekly-goal-title').value = '';
+            document.getElementById('weekly-goal-total').value = '';
+            saveData();
+            renderWeeklyGoals();
+            updateWeeklyProgress();
+            showToast('WEEKLY 플래너에 추가되었어요!');
+        });
+
+        function assignWeeklyGoalToToday(goalId) {
+            const weekKey = getWeekKey(currentDateStr);
+            const goals = appData.weeklyGoals[weekKey] || [];
+            const goal = goals.find(g => g.id === goalId);
+            if (!goal) return;
+
+            const weekDateStrs = getWeekDates(currentDateStr).map(d => getTodayStr(d));
+            const stats = getWeeklyGoalStats(goal, weekDateStrs);
+            const defaultAmount = Math.max(1, stats.remaining || 10);
+
+            if (!appData.tasks[currentDateStr]) appData.tasks[currentDateStr] = [];
+            appData.tasks[currentDateStr].unshift({
+                id: Date.now().toString(),
+                weeklyGoalId: goal.id,
+                text: goal.title,
+                amount: defaultAmount,
+                target: '',
+                done: false
+            });
+
+            saveData();
+            renderTasks();
+            renderWeeklyGoals();
+            showToast(`오늘 DAILY 플래너에 ${defaultAmount}p 배분했어요!`);
+        }
+
+        function deleteWeeklyGoal(goalId) {
+            const weekKey = getWeekKey(currentDateStr);
+            if (!appData.weeklyGoals[weekKey]) return;
+            appData.weeklyGoals[weekKey] = appData.weeklyGoals[weekKey].filter(g => g.id !== goalId);
+            saveData();
+            renderWeeklyGoals();
+            updateWeeklyProgress();
+        }
+
+        // --- 2단계: DAILY 플래너 (수정 가능) ---
         function renderTasks() {
             const listEl = document.getElementById('task-list');
             const emptyEl = document.getElementById('empty-state');
             const tasks = appData.tasks[currentDateStr] || [];
-            const now = Date.now();
-
             listEl.innerHTML = '';
 
             if (tasks.length === 0) {
@@ -826,92 +927,54 @@
                 emptyEl.classList.remove('flex');
 
                 tasks.forEach(task => {
-                    const hasPace = task.startPage && task.endPage && task.hours;
-                    let paceHtml = '';
-
-                    if (hasPace) {
-                        const totalPages = task.endPage - task.startPage + 1;
-                        const totalTargetMs = task.hours * 3600 * 1000;
-                        const pagesPerHour = totalPages / task.hours;
-                        const hasStarted = typeof task.startTime === 'number' && task.startTime > 0;
-
-                        let pacePercentExact = 0;
-                        let expectedPagesDone = 0;
-                        let expectedCurrentPage = task.startPage - 1;
-                        let timeRangeHtml = '';
-
-                        if (hasStarted) {
-                            const elapsedMs = Math.max(0, now - task.startTime);
-                            pacePercentExact = Math.min(100, (elapsedMs / totalTargetMs) * 100);
-                            expectedPagesDone = Math.min(totalPages, Math.floor((totalPages * pacePercentExact) / 100));
-                            expectedCurrentPage = expectedPagesDone > 0 ? task.startPage + expectedPagesDone - 1 : task.startPage - 1;
-                            const endTime = task.startTime + totalTargetMs;
-                            timeRangeHtml = `
-                                <div class="flex items-center justify-between text-[11px] bg-indigo-50/70 border border-indigo-100 rounded-xl px-3 py-1.5 text-indigo-800">
-                                    <span class="font-medium"><i class="fa-regular fa-clock mr-1"></i>${formatClockTime(task.startTime)} ~ ${formatClockTime(endTime)}</span>
-                                    <button onclick="resetTaskStartTime('${task.id}')" class="text-[10px] font-semibold text-indigo-600 hover:text-indigo-800 underline">재설정</button>
-                                </div>
-                            `;
-                        }
-
-                        const pacePercentDisplay = pacePercentExact.toFixed(1);
-
-                        paceHtml = `
-                            <div class="mt-3 pt-3 border-t border-slate-100 space-y-2.5">
-                                <p class="text-[11px] text-slate-500">
-                                    ${task.startPage}p ~ ${task.endPage}p (총 <strong class="text-slate-700">${totalPages}p</strong> · 목표 <strong class="text-indigo-600">${task.hours}시간</strong> / 시간당 약 ${Math.ceil(pagesPerHour)}p)
-                                </p>
-                                ${hasStarted ? timeRangeHtml : `
-                                    <button onclick="startTaskStudy('${task.id}')" class="w-full py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-[0.98] text-white text-xs font-semibold shadow-sm flex items-center justify-center gap-1.5 transition">
-                                        <i class="fa-solid fa-play text-[10px]"></i> 공부 시작
-                                    </button>
-                                `}
-                                <div class="space-y-1">
-                                    <div class="flex justify-between items-end text-[11px]">
-                                        <span class="font-semibold text-indigo-700 flex items-center gap-1">
-                                            <i class="fa-solid fa-gauge-high"></i> 목표 페이스 (권장)
-                                        </span>
-                                        <span class="font-mono font-bold text-indigo-600 flex items-center gap-1.5">
-                                            <span>${pacePercentDisplay}%</span>
-                                            <span class="text-[11px] font-sans font-semibold text-indigo-700 bg-indigo-50 px-1.5 py-0.5 rounded-md border border-indigo-100">
-                                                ${hasStarted ? (expectedPagesDone > 0 ? `${expectedCurrentPage}p / ${task.endPage}p` : `${task.startPage}p 시작`) : `0p / ${task.endPage}p`}
-                                            </span>
-                                        </span>
-                                    </div>
-                                    <div class="w-full bg-indigo-50 rounded-full h-2.5 overflow-hidden border border-indigo-100/80">
-                                        <div class="bg-gradient-to-r from-indigo-500 to-violet-500 h-full rounded-full transition-all duration-300 ease-linear" style="width: ${pacePercentExact}%"></div>
-                                    </div>
-                                </div>
-                            </div>
-                        `;
-                    }
-
+                    const amount = Number(task.amount) || 0;
                     const item = document.createElement('div');
-                    item.className = 'bg-white border border-slate-100 p-3.5 rounded-2xl shadow-sm hover:border-indigo-100 transition group';
-                    
+                    item.className = 'bg-white border border-indigo-100 p-3.5 rounded-2xl shadow-sm hover:border-indigo-300 transition';
                     item.innerHTML = `
-                        <div class="flex items-center justify-between">
+                        <div class="flex items-center justify-between gap-2">
                             <label class="flex items-center gap-3 flex-1 cursor-pointer min-w-0">
                                 <input type="checkbox" class="task-check w-5 h-5 rounded-md accent-indigo-600 cursor-pointer shrink-0" ${task.done ? 'checked' : ''} onchange="toggleTask('${task.id}')">
-                                <div class="flex-1 min-w-0">
-                                    <div class="flex items-center gap-1.5 mb-0.5">
-                                        <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md ${task.color}">${task.subject}</span>
-                                        ${task.target ? `<span class="text-[10px] text-slate-400 font-medium"><i class="fa-regular fa-clock mr-0.5"></i>${task.target}</span>` : ''}
-                                    </div>
-                                    <p class="task-text text-sm font-medium text-slate-800 truncate">${escapeHtml(task.text)}</p>
+                                <div class="flex-1 min-w-0 flex items-center gap-2">
+                                    <p class="task-text text-sm font-semibold text-slate-800 truncate">${escapeHtml(task.text)}</p>
+                                    <span class="text-[11px] font-mono font-bold text-indigo-700 bg-indigo-50 border border-indigo-100 px-2 py-0.5 rounded-lg shrink-0">${amount}p</span>
                                 </div>
                             </label>
-                            <button onclick="deleteTask('${task.id}')" class="text-slate-300 hover:text-rose-500 p-2 rounded-lg transition shrink-0" title="삭제">
-                                <i class="fa-regular fa-trash-can text-sm"></i>
-                            </button>
+                            <div class="flex items-center gap-1 shrink-0">
+                                <button type="button" onclick="editTask('${task.id}')" class="text-slate-400 hover:text-indigo-600 p-2 rounded-lg transition" title="수정">
+                                    <i class="fa-regular fa-pen-to-square text-sm"></i>
+                                </button>
+                                <button type="button" onclick="deleteTask('${task.id}')" class="text-slate-300 hover:text-rose-500 p-2 rounded-lg transition" title="삭제">
+                                    <i class="fa-regular fa-trash-can text-sm"></i>
+                                </button>
+                            </div>
                         </div>
-                        ${paceHtml}
                     `;
                     listEl.appendChild(item);
                 });
             }
-
             updateProgress(tasks);
+        }
+
+        function editTask(id) {
+            const tasks = appData.tasks[currentDateStr] || [];
+            const task = tasks.find(t => t.id === id);
+            if (!task) return;
+
+            const newText = prompt('공부할 내용을 수정하세요:', task.text);
+            if (newText === null) return;
+            const trimmed = newText.trim();
+            if (!trimmed) return;
+
+            const newAmountRaw = prompt('오늘 공부할 양(페이지)을 수정하세요:', String(task.amount || 0));
+            if (newAmountRaw === null) return;
+            const newAmount = Math.max(0, parseInt(newAmountRaw, 10) || 0);
+
+            task.text = trimmed;
+            task.amount = newAmount;
+            saveData();
+            renderTasks();
+            renderWeeklyGoals();
+            showToast('오늘 공부량이 수정되었어요!');
         }
 
         function updateProgress(tasks) {
@@ -928,195 +991,106 @@
                 if (!celebrated100Dates.has(currentDateStr)) {
                     celebrated100Dates.add(currentDateStr);
                     launchFireworks();
-                    showToast('오늘 목표 100% 달성! 정말 멋져요! 🎉');
+                    showToast('오늘 목표 100% 달성! 🎉');
                 }
             } else {
                 celebrated100Dates.delete(currentDateStr);
             }
         }
 
-        // --- 100% 달성 불꽃놀이 폭죽 효과 ---
         function launchFireworks() {
             const canvas = document.getElementById('fireworks-canvas');
             if (!canvas) return;
-
             const dpr = Math.min(window.devicePixelRatio || 1, 2);
             const width = window.innerWidth;
             const height = window.innerHeight;
             canvas.width = width * dpr;
             canvas.height = height * dpr;
-
             const ctx = canvas.getContext('2d');
             if (!ctx) return;
             ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-
             canvas.classList.remove('hidden');
-            if (fireworksAnimationId) {
-                cancelAnimationFrame(fireworksAnimationId);
-                fireworksAnimationId = null;
-            }
+            if (fireworksAnimationId) cancelAnimationFrame(fireworksAnimationId);
 
             const palette = ['#6366f1', '#ec4899', '#f59e0b', '#10b981', '#06b6d4', '#a855f7'];
             const particles = [];
-
             const spawnBurst = (cx, cy, count = 34) => {
                 for (let i = 0; i < count; i++) {
                     const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.25;
                     const speed = 2.2 + Math.random() * 5.2;
                     particles.push({
-                        x: cx,
-                        y: cy,
-                        vx: Math.cos(angle) * speed,
-                        vy: Math.sin(angle) * speed - 0.8,
+                        x: cx, y: cy,
+                        vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed - 0.8,
                         size: 2.5 + Math.random() * 3.5,
                         color: palette[Math.floor(Math.random() * palette.length)],
-                        alpha: 1,
-                        decay: 0.014 + Math.random() * 0.012,
-                        gravity: 0.09
+                        alpha: 1, decay: 0.014 + Math.random() * 0.012, gravity: 0.09
                     });
                 }
             };
-
             spawnBurst(width * 0.5, height * 0.34, 42);
-            setTimeout(() => spawnBurst(width * 0.25, height * 0.28, 34), 260);
-            setTimeout(() => spawnBurst(width * 0.75, height * 0.30, 34), 480);
-            setTimeout(() => spawnBurst(width * 0.5, height * 0.24, 46), 820);
-
             const startTime = performance.now();
-            const maxDuration = 2400;
-
             const animate = (now) => {
                 ctx.clearRect(0, 0, width, height);
-
                 for (let i = particles.length - 1; i >= 0; i--) {
                     const p = particles[i];
-                    p.x += p.vx;
-                    p.y += p.vy;
-                    p.vy += p.gravity;
-                    p.vx *= 0.985;
-                    p.alpha -= p.decay;
-
-                    if (p.alpha <= 0) {
-                        particles.splice(i, 1);
-                        continue;
-                    }
-
-                    ctx.save();
-                    ctx.globalAlpha = Math.max(0, p.alpha);
-                    ctx.fillStyle = p.color;
-                    ctx.beginPath();
-                    ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
-                    ctx.fill();
-                    ctx.restore();
+                    p.x += p.vx; p.y += p.vy; p.vy += p.gravity; p.vx *= 0.985; p.alpha -= p.decay;
+                    if (p.alpha <= 0) { particles.splice(i, 1); continue; }
+                    ctx.save(); ctx.globalAlpha = Math.max(0, p.alpha); ctx.fillStyle = p.color;
+                    ctx.beginPath(); ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2); ctx.fill(); ctx.restore();
                 }
-
-                if (now - startTime < maxDuration || particles.length > 0) {
+                if (now - startTime < 2200 || particles.length > 0) {
                     fireworksAnimationId = requestAnimationFrame(animate);
                 } else {
                     ctx.clearRect(0, 0, width, height);
                     canvas.classList.add('hidden');
-                    fireworksAnimationId = null;
                 }
             };
-
             fireworksAnimationId = requestAnimationFrame(animate);
         }
 
-        // 할 일 추가
         document.getElementById('quick-add-form').addEventListener('submit', (e) => {
             e.preventDefault();
+            const selectEl = document.getElementById('weekly-goal-select');
             const input = document.getElementById('task-input');
-            const targetInput = document.getElementById('task-target-time');
-            const startPageInput = document.getElementById('task-start-page');
-            const endPageInput = document.getElementById('task-end-page');
-            const hoursInput = document.getElementById('task-hours');
-            const subjectVal = document.getElementById('subject-select').value.split('|');
+            const amountInput = document.getElementById('task-amount-input');
 
             const text = input.value.trim();
             if (!text) return;
+            const amount = Math.max(0, parseInt(amountInput.value || '0', 10) || 0);
 
-            const startPage = parseInt(startPageInput.value, 10);
-            const endPage = parseInt(endPageInput.value, 10);
-            const hours = parseInt(hoursInput.value, 10);
+            const weekKey = getWeekKey(currentDateStr);
+            const goals = appData.weeklyGoals[weekKey] || [];
+            const selectedGoalId = selectEl ? selectEl.value : '';
+            const matchedGoal = (selectedGoalId ? goals.find(g => g.id === selectedGoalId) : null) ||
+                goals.find(g => g.title.includes(text) || text.includes(g.title));
 
-            const hasAnyPaceInput = startPageInput.value || endPageInput.value || hoursInput.value;
-            if (hasAnyPaceInput) {
-                if (isNaN(startPage) || isNaN(endPage) || isNaN(hours) || hours < 1) {
-                    showToast('시작 p, 끝 p, 목표 시간을 모두 입력해 주세요.');
-                    return;
-                }
-                if (endPage < startPage) {
-                    showToast('끝 페이지는 시작 페이지보다 크거나 같아야 합니다.');
-                    return;
-                }
-            }
-
-            if (!appData.tasks[currentDateStr]) {
-                appData.tasks[currentDateStr] = [];
-            }
-
+            if (!appData.tasks[currentDateStr]) appData.tasks[currentDateStr] = [];
             appData.tasks[currentDateStr].unshift({
                 id: Date.now().toString(),
-                subject: subjectVal[0],
-                color: subjectVal[1],
-                text: text,
-                target: targetInput.value.trim(),
-                startPage: hasAnyPaceInput ? startPage : null,
-                endPage: hasAnyPaceInput ? endPage : null,
-                hours: hasAnyPaceInput ? hours : null,
-                startTime: null,
+                weeklyGoalId: matchedGoal ? matchedGoal.id : null,
+                text: matchedGoal && !text ? matchedGoal.title : text,
+                amount,
+                target: '',
                 done: false
             });
 
+            if (selectEl) selectEl.value = '';
             input.value = '';
-            targetInput.value = '';
-            startPageInput.value = '';
-            endPageInput.value = '';
-            hoursInput.value = '';
+            amountInput.value = '';
             saveData();
             renderTasks();
-            showToast('학습 리스트에 추가되었어요!');
+            renderWeeklyGoals();
+            showToast('오늘 공부량이 추가되었어요!');
         });
-
-        function startTaskStudy(id) {
-            const tasks = appData.tasks[currentDateStr] || [];
-            const task = tasks.find(t => t.id === id);
-            if (!task) return;
-            task.startTime = Date.now();
-            saveData();
-            renderTasks();
-
-            if (!isTimerRunning) {
-                toggleTimer();
-                showToast(`'${task.text}' 공부와 타이머가 함께 시작되었어요! 🔥`);
-            } else {
-                showToast(`'${task.text}' 공부를 시작했어요! 🔥`);
-            }
-        }
-
-        function resetTaskStartTime(id) {
-            const tasks = appData.tasks[currentDateStr] || [];
-            const task = tasks.find(t => t.id === id);
-            if (!task) return;
-            task.startTime = null;
-            saveData();
-            renderTasks();
-            showToast('시작 시각이 초기화되었습니다.');
-        }
-
-        function formatClockTime(timestamp) {
-            const d = new Date(timestamp);
-            return d.toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit', hour12: true });
-        }
 
         function toggleTask(id) {
             const tasks = appData.tasks[currentDateStr] || [];
             const task = tasks.find(t => t.id === id);
-            if (task) {
-                task.done = !task.done;
-                saveData();
-                renderTasks();
-            }
+            if (!task) return;
+            task.done = !task.done;
+            saveData();
+            renderTasks();
+            renderWeeklyGoals();
         }
 
         function deleteTask(id) {
@@ -1124,23 +1098,36 @@
             appData.tasks[currentDateStr] = appData.tasks[currentDateStr].filter(t => t.id !== id);
             saveData();
             renderTasks();
+            renderWeeklyGoals();
             showToast('삭제되었습니다.');
         }
 
         function clearCompletedTasks() {
             const tasks = appData.tasks[currentDateStr] || [];
-            const hasCompleted = tasks.some(t => t.done);
-            if (!hasCompleted) {
+            if (!tasks.some(t => t.done)) {
                 showToast('삭제할 완료 항목이 없습니다.');
                 return;
             }
             appData.tasks[currentDateStr] = tasks.filter(t => !t.done);
             saveData();
             renderTasks();
+            renderWeeklyGoals();
             showToast('완료된 항목을 정리했습니다.');
         }
 
-        // --- 타이머 (스톱워치) 기능 ---
+        // --- 타이머 (기존 유지) ---
+        const TIMER_CIRCLE_CIRCUMFERENCE = 2 * Math.PI * 116;
+        const NORMAL_TIMER_GOAL_SECONDS = 3600;
+
+        function updateNormalTimerRing(seconds) {
+            const circle = document.getElementById('timer-progress-circle');
+            if (!circle) return;
+            const cycleSeconds = Math.max(0, Number(seconds) || 0) % NORMAL_TIMER_GOAL_SECONDS;
+            const offset = TIMER_CIRCLE_CIRCUMFERENCE * (1 - cycleSeconds / NORMAL_TIMER_GOAL_SECONDS);
+            circle.style.strokeDasharray = `${TIMER_CIRCLE_CIRCUMFERENCE}`;
+            circle.style.strokeDashoffset = `${offset}`;
+        }
+
         function formatTime(sec) {
             const h = String(Math.floor(sec / 3600)).padStart(2, '0');
             const m = String(Math.floor((sec % 3600) / 60)).padStart(2, '0');
@@ -1154,14 +1141,13 @@
             if (!isTimerRunning) {
                 timerSeconds = savedSec;
                 document.getElementById('timer-display').textContent = formatTime(timerSeconds);
+                updateNormalTimerRing(timerSeconds);
             }
         }
 
         function toggleTimer() {
             const btn = document.getElementById('timer-toggle-btn');
             const status = document.getElementById('timer-status');
-            const ring = document.getElementById('timer-ring');
-
             if (isTimerRunning) {
                 clearInterval(timerInterval);
                 isTimerRunning = false;
@@ -1169,46 +1155,37 @@
                 btn.classList.replace('bg-rose-500', 'bg-indigo-600');
                 btn.classList.replace('hover:bg-rose-600', 'hover:bg-indigo-700');
                 status.textContent = '일시정지됨';
-                ring.style.opacity = '0.2';
                 saveData();
             } else {
                 const todayStr = getTodayStr();
                 currentDateStr = todayStr;
                 timerSeconds = appData.studyTime[todayStr] || 0;
-
                 isTimerRunning = true;
                 btn.innerHTML = '<i class="fa-solid fa-pause"></i> <span>정지</span>';
                 btn.classList.replace('bg-indigo-600', 'bg-rose-500');
                 btn.classList.replace('hover:bg-indigo-700', 'hover:bg-rose-600');
                 status.textContent = '열심히 집중 중... 🔥';
-                ring.style.opacity = '1';
-
+                updateNormalTimerRing(timerSeconds);
                 timerInterval = setInterval(() => {
                     timerSeconds++;
                     appData.studyTime[todayStr] = timerSeconds;
                     document.getElementById('timer-display').textContent = formatTime(timerSeconds);
                     document.getElementById('total-study-time').textContent = formatTime(timerSeconds);
-                    ring.style.transform = `rotate(${(timerSeconds * 6) % 360}deg)`;
-
-                    if (timerSeconds % 10 === 0) {
-                        saveData();
-                    }
+                    updateNormalTimerRing(timerSeconds);
+                    if (timerSeconds % 10 === 0) saveData();
                 }, 1000);
             }
         }
 
         function resetTimer() {
-            if (isTimerRunning) {
-                toggleTimer();
-            }
+            if (isTimerRunning) toggleTimer();
             appData.studyTime[currentDateStr] = 0;
             timerSeconds = 0;
             document.getElementById('timer-display').textContent = '00:00:00';
             document.getElementById('total-study-time').textContent = '00:00:00';
             document.getElementById('timer-status').textContent = '대기 중';
-            document.getElementById('timer-ring').style.transform = 'rotate(0deg)';
+            updateNormalTimerRing(0);
             saveData();
-            showToast('공부 시간이 초기화되었습니다.');
         }
 
         function completeTodayStudy() {
@@ -1216,58 +1193,26 @@
                 clearInterval(timerInterval);
                 isTimerRunning = false;
                 const btn = document.getElementById('timer-toggle-btn');
-                const ring = document.getElementById('timer-ring');
                 btn.innerHTML = '<i class="fa-solid fa-play"></i> <span>시작</span>';
                 btn.classList.replace('bg-rose-500', 'bg-indigo-600');
                 btn.classList.replace('hover:bg-rose-600', 'hover:bg-indigo-700');
-                ring.style.opacity = '0.2';
             }
-            if (isCustomTimerRunning) {
-                clearInterval(customTimerInterval);
-                isCustomTimerRunning = false;
-                updateCustomTimerControlsUI();
-            }
-
             const savedSec = Math.max(appData.studyTime[currentDateStr] || 0, timerSeconds);
             appData.studyTime[currentDateStr] = savedSec;
             timerSeconds = savedSec;
             document.getElementById('timer-display').textContent = formatTime(savedSec);
             document.getElementById('total-study-time').textContent = formatTime(savedSec);
             document.getElementById('timer-status').textContent = '오늘의 공부 저장 완료!';
+            updateNormalTimerRing(savedSec);
             saveData();
             showToast(`${currentDateStr} 공부 시간(${formatTime(savedSec)})이 저장되었어요!`);
         }
 
-        // --- 일반 타이머 / 사용자 타이머 모드 전환 및 자동 전환 로직 ---
         function formatCountdown(sec) {
             const safe = Math.max(0, Math.floor(sec));
-            const h = Math.floor(safe / 3600);
-            const m = Math.floor((safe % 3600) / 60);
+            const m = Math.floor(safe / 60);
             const s = safe % 60;
-            if (h > 0) {
-                return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
-            }
             return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
-        }
-
-        function playTimerBeep() {
-            try {
-                const AudioCtx = window.AudioContext || window.webkitAudioContext;
-                if (!AudioCtx) return;
-                const ctx = new AudioCtx();
-                const osc = ctx.createOscillator();
-                const gain = ctx.createGain();
-                osc.type = 'sine';
-                osc.frequency.value = customPhase === 'break' ? 880 : 660;
-                gain.gain.setValueAtTime(0.08, ctx.currentTime);
-                gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.45);
-                osc.connect(gain);
-                gain.connect(ctx.destination);
-                osc.start();
-                osc.stop(ctx.currentTime + 0.45);
-            } catch (e) {
-                // 오디오 재생 제한 무시
-            }
         }
 
         function switchTimerMode(mode) {
@@ -1276,657 +1221,141 @@
             const customBtn = document.getElementById('timer-mode-custom');
             const normalPanel = document.getElementById('timer-panel-normal');
             const customPanel = document.getElementById('timer-panel-custom');
-
-            const activeClass = ['bg-white', 'text-indigo-600', 'shadow-sm', 'font-bold'];
-            const inactiveClass = ['text-slate-500', 'hover:text-slate-700', 'font-semibold'];
-
             if (currentTimerMode === 'custom') {
-                normalPanel?.classList.add('hidden');
-                customPanel?.classList.remove('hidden');
-                customBtn?.classList.remove(...inactiveClass);
-                customBtn?.classList.add(...activeClass);
-                normalBtn?.classList.remove(...activeClass);
-                normalBtn?.classList.add(...inactiveClass);
+                normalPanel.classList.add('hidden'); customPanel.classList.remove('hidden');
+                customBtn.className = 'py-2 text-xs font-bold rounded-xl bg-white text-indigo-600 shadow-sm transition';
+                normalBtn.className = 'py-2 text-xs font-semibold rounded-xl text-slate-500 hover:text-slate-700 transition';
                 renderCustomTimerUI();
             } else {
-                customPanel?.classList.add('hidden');
-                normalPanel?.classList.remove('hidden');
-                normalBtn?.classList.remove(...inactiveClass);
-                normalBtn?.classList.add(...activeClass);
-                customBtn?.classList.remove(...activeClass);
-                customBtn?.classList.add(...inactiveClass);
+                customPanel.classList.add('hidden'); normalPanel.classList.remove('hidden');
+                normalBtn.className = 'py-2 text-xs font-bold rounded-xl bg-white text-indigo-600 shadow-sm transition';
+                customBtn.className = 'py-2 text-xs font-semibold rounded-xl text-slate-500 hover:text-slate-700 transition';
                 updateStudyTimeDisplay();
             }
         }
 
         function readCustomMinutes() {
-            const focusInput = document.getElementById('custom-focus-minutes');
-            const breakInput = document.getElementById('custom-break-minutes');
-            const cyclesInput = document.getElementById('custom-target-cycles');
-            const focusMin = Math.min(180, Math.max(1, parseInt(focusInput?.value || '25', 10) || 25));
-            const breakMin = Math.min(60, Math.max(1, parseInt(breakInput?.value || '5', 10) || 5));
-            const targetCycles = Math.min(20, Math.max(1, parseInt(cyclesInput?.value || '4', 10) || 4));
-            if (focusInput) focusInput.value = String(focusMin);
-            if (breakInput) breakInput.value = String(breakMin);
-            if (cyclesInput) cyclesInput.value = String(targetCycles);
+            const focusMin = Math.min(180, Math.max(1, parseInt(document.getElementById('custom-focus-minutes')?.value || '25', 10) || 25));
+            const breakMin = Math.min(60, Math.max(1, parseInt(document.getElementById('custom-break-minutes')?.value || '5', 10) || 5));
+            const targetCycles = Math.min(20, Math.max(1, parseInt(document.getElementById('custom-target-cycles')?.value || '4', 10) || 4));
             return { focusSec: focusMin * 60, breakSec: breakMin * 60, targetCycles };
         }
 
         function applyCustomTimerSettings() {
-            const { focusSec, breakSec, targetCycles } = readCustomMinutes();
-            customFocusSeconds = focusSec;
-            customBreakSeconds = breakSec;
-            customTargetCycles = targetCycles;
-            if (customCompletedCycles > customTargetCycles) {
-                customCompletedCycles = customTargetCycles;
-            }
+            const s = readCustomMinutes();
+            customFocusSeconds = s.focusSec; customBreakSeconds = s.breakSec; customTargetCycles = s.targetCycles;
             if (!isCustomTimerRunning && !isCustomTimerCompleted) {
                 customRemainingSeconds = customPhase === 'focus' ? customFocusSeconds : customBreakSeconds;
             }
             renderCustomTimerUI();
         }
 
-        function updateCustomTimerControlsUI() {
-            const btn = document.getElementById('custom-timer-toggle-btn');
-            const ring = document.getElementById('custom-timer-ring');
-            if (!btn || !ring) return;
-
-            if (isCustomTimerRunning) {
-                btn.innerHTML = '<i class="fa-solid fa-pause"></i> <span>정지</span>';
-                btn.classList.remove('bg-indigo-600', 'hover:bg-indigo-700', 'bg-emerald-600', 'hover:bg-emerald-700');
-                btn.classList.add('bg-rose-500', 'hover:bg-rose-600');
-                ring.style.opacity = '1';
-            } else {
-                btn.innerHTML = '<i class="fa-solid fa-play"></i> <span>시작</span>';
-                btn.classList.remove('bg-rose-500', 'hover:bg-rose-600');
-                if (customPhase === 'break') {
-                    btn.classList.add('bg-emerald-600', 'hover:bg-emerald-700');
-                } else {
-                    btn.classList.add('bg-indigo-600', 'hover:bg-indigo-700');
-                }
-                ring.style.opacity = '0.25';
-            }
-        }
-
         function renderCustomTimerUI() {
-            const display = document.getElementById('custom-timer-display');
-            const badge = document.getElementById('custom-phase-badge');
-            const status = document.getElementById('custom-timer-status');
-            const ring = document.getElementById('custom-timer-ring');
-            const cycleEl = document.getElementById('custom-cycle-count');
-
-            if (display) display.textContent = formatCountdown(customRemainingSeconds);
-            if (cycleEl) {
-                const shownCycle = isCustomTimerRunning
-                    ? Math.min(customTargetCycles, customCompletedCycles + 1)
-                    : customCompletedCycles;
-                cycleEl.textContent = `${shownCycle} / ${customTargetCycles}회`;
-            }
-
-            if (badge && ring) {
-                if (isCustomTimerCompleted) {
-                    badge.textContent = '완료됨';
-                    badge.className = 'inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-violet-100 text-violet-700 mb-1.5';
-                    ring.classList.remove('border-indigo-500', 'border-emerald-500');
-                    ring.classList.add('border-violet-500');
-                } else if (customPhase === 'break') {
-                    badge.textContent = '휴식 시간';
-                    badge.className = 'inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-700 mb-1.5';
-                    ring.classList.remove('border-indigo-500', 'border-violet-500');
-                    ring.classList.add('border-emerald-500');
-                } else {
-                    badge.textContent = '집중 시간';
-                    badge.className = 'inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-indigo-100 text-indigo-700 mb-1.5';
-                    ring.classList.remove('border-emerald-500', 'border-violet-500');
-                    ring.classList.add('border-indigo-500');
-                }
-                const total = customPhase === 'break' ? Math.max(1, customBreakSeconds) : Math.max(1, customFocusSeconds);
-                const ratio = isCustomTimerCompleted ? 0 : Math.max(0, Math.min(1, customRemainingSeconds / total));
-                ring.style.transform = `rotate(${Math.round((1 - ratio) * 360)}deg)`;
-            }
-
-            if (status) {
-                if (isCustomTimerCompleted) {
-                    status.textContent = `설정한 ${customTargetCycles}사이클을 모두 완료했어요! 🎉`;
-                } else if (isCustomTimerRunning) {
-                    status.textContent = customPhase === 'break' ? '잠시 쉬며 리프레시 중... 🌿' : '집중 타이머 작동 중... 🔥';
-                } else {
-                    status.textContent = customPhase === 'break' ? '휴식 시간 준비 완료' : '집중 시간이 끝나면 휴식 타이머가 시작돼요';
-                }
-            }
-            updateCustomTimerControlsUI();
-        }
-
-        function switchCustomPhaseAutomatically() {
-            playTimerBeep();
+            document.getElementById('custom-timer-display').textContent = formatCountdown(customRemainingSeconds);
+            document.getElementById('custom-cycle-count').textContent = `${isCustomTimerRunning ? Math.min(customTargetCycles, customCompletedCycles + 1) : customCompletedCycles} / ${customTargetCycles}회`;
+            const totalCycleSec = Math.max(1, customFocusSeconds + customBreakSeconds);
+            const focusArcLen = TIMER_CIRCLE_CIRCUMFERENCE * (customFocusSeconds / totalCycleSec);
+            const breakArcLen = TIMER_CIRCLE_CIRCUMFERENCE * (customBreakSeconds / totalCycleSec);
+            document.getElementById('custom-focus-bg-circle').setAttribute('stroke-dasharray', `${focusArcLen} ${TIMER_CIRCLE_CIRCUMFERENCE}`);
+            document.getElementById('custom-break-bg-circle').setAttribute('stroke-dasharray', `${breakArcLen} ${TIMER_CIRCLE_CIRCUMFERENCE}`);
+            document.getElementById('custom-break-bg-circle').setAttribute('stroke-dashoffset', `${-focusArcLen}`);
+            const focusCircle = document.getElementById('custom-focus-progress-circle');
+            const breakCircle = document.getElementById('custom-break-progress-circle');
             if (customPhase === 'focus') {
-                customCompletedCycles += 1;
-                if (customCompletedCycles >= customTargetCycles) {
-                    if (customTimerInterval) {
-                        clearInterval(customTimerInterval);
-                        customTimerInterval = null;
-                    }
-                    isCustomTimerRunning = false;
-                    isCustomTimerCompleted = true;
-                    customRemainingSeconds = 0;
-                    saveData();
-                    renderCustomTimerUI();
-                    showToast(`설정하신 ${customTargetCycles}사이클을 모두 완료했어요! 🎉`);
-                    return;
-                }
-                customPhase = 'break';
-                customRemainingSeconds = customBreakSeconds;
-                saveData();
-                showToast(`집중 ${customCompletedCycles}/${customTargetCycles}회차 완료! 휴식 타이머로 전환합니다. 🌿`);
+                const ratio = Math.max(0, Math.min(1, customRemainingSeconds / Math.max(1, customFocusSeconds)));
+                const len = focusArcLen * ratio;
+                focusCircle.setAttribute('stroke-dasharray', `${len} ${TIMER_CIRCLE_CIRCUMFERENCE}`);
+                focusCircle.setAttribute('stroke-dashoffset', `${-(focusArcLen - len)}`);
+                breakCircle.setAttribute('stroke-dasharray', `${breakArcLen} ${TIMER_CIRCLE_CIRCUMFERENCE}`);
+                breakCircle.setAttribute('stroke-dashoffset', `${-focusArcLen}`);
             } else {
-                customPhase = 'focus';
-                customRemainingSeconds = customFocusSeconds;
-                showToast(`휴식이 끝났어요! ${customCompletedCycles + 1}/${customTargetCycles}회차 집중을 시작합니다. 🔥`);
+                const ratio = Math.max(0, Math.min(1, customRemainingSeconds / Math.max(1, customBreakSeconds)));
+                const len = breakArcLen * ratio;
+                focusCircle.setAttribute('stroke-dasharray', `0 ${TIMER_CIRCLE_CIRCUMFERENCE}`);
+                breakCircle.setAttribute('stroke-dasharray', `${len} ${TIMER_CIRCLE_CIRCUMFERENCE}`);
+                breakCircle.setAttribute('stroke-dashoffset', `${-(focusArcLen + (breakArcLen - len))}`);
             }
-            renderCustomTimerUI();
         }
 
         function toggleCustomTimer() {
+            const btn = document.getElementById('custom-timer-toggle-btn');
             if (isCustomTimerRunning) {
                 clearInterval(customTimerInterval);
-                customTimerInterval = null;
                 isCustomTimerRunning = false;
-                saveData();
-                renderCustomTimerUI();
+                btn.innerHTML = '<i class="fa-solid fa-play"></i> <span>시작</span>';
                 return;
             }
-
-            const { focusSec, breakSec, targetCycles } = readCustomMinutes();
-            customFocusSeconds = focusSec;
-            customBreakSeconds = breakSec;
-            customTargetCycles = targetCycles;
-
-            // 이전에 모든 사이클을 마친 상태였다면 새 사이클 세트로 시작
+            const s = readCustomMinutes();
+            customFocusSeconds = s.focusSec; customBreakSeconds = s.breakSec; customTargetCycles = s.targetCycles;
             if (isCustomTimerCompleted || customCompletedCycles >= customTargetCycles) {
-                customCompletedCycles = 0;
-                isCustomTimerCompleted = false;
-                customPhase = 'focus';
+                customCompletedCycles = 0; isCustomTimerCompleted = false; customPhase = 'focus';
                 customRemainingSeconds = customFocusSeconds;
-            } else if (customRemainingSeconds <= 0) {
-                customRemainingSeconds = customPhase === 'focus' ? customFocusSeconds : customBreakSeconds;
             }
-
             isCustomTimerRunning = true;
-            renderCustomTimerUI();
-
+            btn.innerHTML = '<i class="fa-solid fa-pause"></i> <span>정지</span>';
             customTimerInterval = setInterval(() => {
-                const todayStr = getTodayStr();
                 if (customPhase === 'focus') {
+                    const todayStr = getTodayStr();
                     appData.studyTime[todayStr] = (appData.studyTime[todayStr] || 0) + 1;
-                    if (currentDateStr === todayStr) {
-                        timerSeconds = appData.studyTime[todayStr];
-                        document.getElementById('total-study-time').textContent = formatTime(timerSeconds);
-                        if (!isTimerRunning) {
-                            document.getElementById('timer-display').textContent = formatTime(timerSeconds);
+                    updateStudyTimeDisplay();
+                }
+                customRemainingSeconds -= 1;
+                if (customRemainingSeconds <= 0) {
+                    if (customPhase === 'focus') {
+                        customPhase = 'break'; customRemainingSeconds = customBreakSeconds;
+                    } else {
+                        customCompletedCycles += 1;
+                        if (customCompletedCycles >= customTargetCycles) {
+                            clearInterval(customTimerInterval); isCustomTimerRunning = false; isCustomTimerCompleted = true;
+                            btn.innerHTML = '<i class="fa-solid fa-play"></i> <span>시작</span>';
+                            showToast('설정하신 반복 횟수를 완료했어요! 🎉');
+                        } else {
+                            customPhase = 'focus'; customRemainingSeconds = customFocusSeconds;
                         }
                     }
                 }
-
-                customRemainingSeconds -= 1;
-                if (customRemainingSeconds <= 0) {
-                    switchCustomPhaseAutomatically();
-                } else {
-                    renderCustomTimerUI();
-                }
+                renderCustomTimerUI();
             }, 1000);
         }
 
         function resetCustomTimer() {
-            if (customTimerInterval) {
-                clearInterval(customTimerInterval);
-                customTimerInterval = null;
-            }
-            isCustomTimerRunning = false;
-            isCustomTimerCompleted = false;
-            customCompletedCycles = 0;
-            customPhase = 'focus';
-            const { focusSec, breakSec, targetCycles } = readCustomMinutes();
-            customFocusSeconds = focusSec;
-            customBreakSeconds = breakSec;
-            customTargetCycles = targetCycles;
-            customRemainingSeconds = customFocusSeconds;
-            renderCustomTimerUI();
-            showToast('사용자 타이머가 초기화되었습니다.');
+            clearInterval(customTimerInterval);
+            isCustomTimerRunning = false; isCustomTimerCompleted = false; customCompletedCycles = 0; customPhase = 'focus';
+            applyCustomTimerSettings();
+            document.getElementById('custom-timer-toggle-btn').innerHTML = '<i class="fa-solid fa-play"></i> <span>시작</span>';
         }
 
-        function skipCustomPhase() {
-            switchCustomPhaseAutomatically();
-        }
-
-        // --- 탭 전환 (모바일 하단 + 태블릿/PC 상단 동기화) ---
+        // --- 탭 전환 ---
         function switchTab(tabName) {
             ['planner', 'calendar', 'timer', 'review'].forEach(t => {
                 document.getElementById(`tab-${t}`).classList.add('hidden');
-
                 const mobileNav = document.getElementById(`nav-${t}`);
-                if (mobileNav) {
-                    mobileNav.classList.remove('text-indigo-600');
-                    mobileNav.classList.add('text-slate-400');
-                }
-
+                if (mobileNav) { mobileNav.classList.remove('text-indigo-600'); mobileNav.classList.add('text-slate-400'); }
                 const desktopNav = document.getElementById(`desktop-nav-${t}`);
-                if (desktopNav) {
-                    desktopNav.classList.remove('bg-white', 'text-indigo-600', 'shadow-sm', 'font-bold');
-                    desktopNav.classList.add('text-slate-500', 'font-semibold');
-                }
+                if (desktopNav) desktopNav.className = 'px-3.5 py-1.5 rounded-xl text-xs font-semibold text-slate-500 hover:text-slate-800 transition flex items-center gap-1.5';
             });
-
             document.getElementById(`tab-${tabName}`).classList.remove('hidden');
+            const activeMobile = document.getElementById(`nav-${tabName}`);
+            if (activeMobile) { activeMobile.classList.remove('text-slate-400'); activeMobile.classList.add('text-indigo-600'); }
+            const activeDesktop = document.getElementById(`desktop-nav-${tabName}`);
+            if (activeDesktop) activeDesktop.className = 'px-3.5 py-1.5 rounded-xl text-xs font-bold bg-white text-indigo-600 shadow-sm transition flex items-center gap-1.5';
 
-            const activeMobileNav = document.getElementById(`nav-${tabName}`);
-            if (activeMobileNav) {
-                activeMobileNav.classList.remove('text-slate-400');
-                activeMobileNav.classList.add('text-indigo-600');
-            }
-
-            const activeDesktopNav = document.getElementById(`desktop-nav-${tabName}`);
-            if (activeDesktopNav) {
-                activeDesktopNav.classList.remove('text-slate-500', 'font-semibold');
-                activeDesktopNav.classList.add('bg-white', 'text-indigo-600', 'shadow-sm', 'font-bold');
-            }
-
-            if (tabName === 'timer') {
-                updateStudyTimeDisplay();
-            } else if (tabName === 'calendar') {
-                switchOverviewTab(currentOverviewTab);
-            }
+            if (tabName === 'timer') updateStudyTimeDisplay();
+            else if (tabName === 'calendar') renderMonthlyOverview();
+            if (typeof applyLaptopAutoScale === 'function') requestAnimationFrame(applyLaptopAutoScale);
         }
 
-        function openSettingsModal() {
-            document.getElementById('dday-title-input').value = appData.dday?.title || '';
-            document.getElementById('dday-date-input').value = appData.dday?.date || '';
-            document.getElementById('settings-modal').classList.remove('hidden');
-        }
-
-        function closeSettingsModal() {
-            document.getElementById('settings-modal').classList.add('hidden');
-        }
-
-        function openAccountModal() {
-            document.getElementById('auth-error-msg').classList.add('hidden');
-            document.getElementById('account-modal').classList.remove('hidden');
-        }
-
-        function closeAccountModal() {
-            document.getElementById('account-modal').classList.add('hidden');
-        }
-
-        function updateAccountUI(user) {
-            const label = document.getElementById('account-label');
-            const signedOutView = document.getElementById('account-signed-out-view');
-            const signedInView = document.getElementById('account-signed-in-view');
-            const emailEl = document.getElementById('signed-in-email');
-            const descEl = document.getElementById('account-status-desc');
-
-            if (user && !user.isAnonymous && user.email) {
-                if (label) label.textContent = user.email.split('@')[0];
-                if (emailEl) emailEl.textContent = user.email;
-                if (descEl) descEl.textContent = '계정 클라우드에 자동 저장 중입니다.';
-                if (signedOutView) signedOutView.classList.add('hidden');
-                if (signedInView) signedInView.classList.remove('hidden');
-            } else {
-                if (label) label.textContent = '로그인';
-                if (descEl) descEl.textContent = '이메일로 로그인하면 다른 기기나 브라우저에서도 같은 플래너를 볼 수 있어요.';
-                if (signedOutView) signedOutView.classList.remove('hidden');
-                if (signedInView) signedInView.classList.add('hidden');
-            }
-        }
-
-        function showAuthError(message) {
-            const el = document.getElementById('auth-error-msg');
-            el.textContent = message;
-            el.classList.remove('hidden');
-        }
-
-        async function handleAccountSignIn() {
-            const email = document.getElementById('auth-email-input').value.trim();
-            const password = document.getElementById('auth-password-input').value;
-            if (!email || !password) {
-                showAuthError('이메일과 비밀번호를 입력해 주세요.');
-                return;
-            }
-            if (!window.__authSignIn) {
-                showAuthError('클라우드 인증 설정이 아직 연결되지 않았습니다.');
-                return;
-            }
-            try {
-                await window.__authSignIn(email, password);
-                closeAccountModal();
-                showToast('로그인되었어요! 플래너를 불러옵니다.');
-            } catch (err) {
-                showAuthError('로그인에 실패했습니다. 이메일과 비밀번호를 확인해 주세요.');
-            }
-        }
-
-        async function handleAccountSignUp() {
-            const email = document.getElementById('auth-email-input').value.trim();
-            const password = document.getElementById('auth-password-input').value;
-            if (!email || password.length < 6) {
-                showAuthError('이메일과 6자 이상의 비밀번호를 입력해 주세요.');
-                return;
-            }
-            if (!window.__authSignUp) {
-                showAuthError('클라우드 인증 설정이 아직 연결되지 않았습니다.');
-                return;
-            }
-            try {
-                await window.__authSignUp(email, password);
-                closeAccountModal();
-                showToast('회원가입 및 로그인이 완료되었어요!');
-            } catch (err) {
-                showAuthError('회원가입에 실패했습니다. 이미 가입된 이메일인지 확인해 주세요.');
-            }
-        }
-
-        async function handleAccountSignOut() {
-            if (!window.__authSignOut) return;
-            try {
-                await window.__authSignOut();
-                closeAccountModal();
-                showToast('로그아웃되었습니다.');
-            } catch (err) {
-                showAuthError('로그아웃 중 오류가 발생했습니다.');
-            }
-        }
-
-        function switchOverviewTab(tab) {
-            currentOverviewTab = tab;
-            const weekBtn = document.getElementById('overview-tab-week');
-            const monthBtn = document.getElementById('overview-tab-month');
-            const activeClass = ['bg-white', 'text-indigo-600', 'shadow-sm', 'font-bold'];
-            const inactiveClass = ['text-slate-500', 'hover:text-slate-700', 'font-semibold'];
-
-            if (weekBtn && monthBtn) {
-                if (tab === 'week') {
-                    weekBtn.classList.remove(...inactiveClass);
-                    weekBtn.classList.add(...activeClass);
-                    monthBtn.classList.remove(...activeClass);
-                    monthBtn.classList.add(...inactiveClass);
-                } else {
-                    monthBtn.classList.remove(...inactiveClass);
-                    monthBtn.classList.add(...activeClass);
-                    weekBtn.classList.remove(...activeClass);
-                    weekBtn.classList.add(...inactiveClass);
-                }
-            }
-
-            if (tab === 'week') {
-                renderWeeklyOverview();
-            } else {
-                renderMonthlyOverview();
-            }
-        }
-
-        function getDateRangeArray(startStr, endStr) {
-            if (!startStr || !endStr) return [];
-            const [sy, sm, sd] = startStr.split('-').map(Number);
-            const [ey, em, ed] = endStr.split('-').map(Number);
-            const start = new Date(sy, sm - 1, sd);
-            const end = new Date(ey, em - 1, ed);
-            if (start > end) {
-                const tmp = new Date(start);
-                start.setTime(end.getTime());
-                end.setTime(tmp.getTime());
-            }
-            const range = [];
-            const cur = new Date(start);
-            while (cur <= end) {
-                range.push(getTodayStr(cur));
-                cur.setDate(cur.getDate() + 1);
-            }
-            return range;
-        }
-
+        // --- 4단계: 한달 플래너 (일주일 목표 + 데이 기록 통합 정리) ---
         function selectDateFromOverview(dateStr) {
             currentDateStr = dateStr;
-            selectedDateRange = [];
             const [y, m, d] = dateStr.split('-').map(Number);
             updateHeaderMonth(new Date(y, m - 1, d));
             renderDateStrip();
+            renderWeeklyGoals();
+            renderWeeklyGoalSelect();
             renderTasks();
             updateStudyTimeDisplay();
             switchTab('planner');
-        }
-
-        function clearSelectedDateRange() {
-            selectedDateRange = [];
-            renderWeeklyOverview();
-        }
-
-        function renderWeeklyOverview() {
-            const container = document.getElementById('overview-content');
-            const [y, m] = currentDateStr.split('-').map(Number);
-            const firstDay = new Date(y, m - 1, 1);
-            const lastDate = new Date(y, m, 0).getDate();
-            const startDayOfWeek = firstDay.getDay();
-            const todayStr = getTodayStr();
-            document.getElementById('overview-title').textContent = `${y}년 ${m}월 플래너`;
-
-            const dayNames = ['일', '월', '화', '수', '목', '금', '토'];
-            let html = '';
-
-            if (selectedDateRange.length > 0) {
-                const first = selectedDateRange[0].slice(5).replace('-', '/');
-                const last = selectedDateRange[selectedDateRange.length - 1].slice(5).replace('-', '/');
-                html += `<p class="text-[11px] text-slate-400 text-center mb-2">선택한 날짜: <strong class="text-indigo-600">${first}${selectedDateRange.length > 1 ? ` ~ ${last}` : ''}</strong> (${selectedDateRange.length}일)</p>`;
-                html += '<div class="grid grid-cols-7 gap-1 text-center mb-1">';
-                dayNames.forEach((name, idx) => {
-                    html += `<div class="text-[10px] font-bold py-1 ${idx === 0 ? 'text-rose-400' : (idx === 6 ? 'text-blue-400' : 'text-slate-400')}">${name}</div>`;
-                });
-                html += '</div><div class="grid grid-cols-7 gap-1 select-none">';
-
-                selectedDateRange.forEach(dateStr => {
-                    const [dy, dm, dd] = dateStr.split('-').map(Number);
-                    const dateObj = new Date(dy, dm - 1, dd);
-                    const tasks = appData.tasks[dateStr] || [];
-                    const dotHtml = tasks.length > 0 ? '<span class="w-1.5 h-1.5 rounded-full mt-0.5 bg-white pointer-events-none"></span>' : '';
-
-                    html += `
-                        <button type="button" onclick="selectDateFromOverview('${dateStr}')" class="aspect-square rounded-xl flex flex-col items-center justify-center text-xs bg-indigo-500 text-white font-bold shadow-sm transition">
-                            <span class="text-[9px] font-medium text-indigo-100 leading-none mb-0.5">${dayNames[dateObj.getDay()]}</span>
-                            <span class="pointer-events-none leading-none">${dd}</span>
-                            ${dotHtml}
-                        </button>
-                    `;
-                });
-                html += '</div>';
-
-                html += `
-                    <div class="mt-3 space-y-2 max-w-xl mx-auto">
-                        <form onsubmit="addRangeTask(event)" class="flex items-center gap-2">
-                            <input type="text" id="range-task-input" placeholder="${first}${selectedDateRange.length > 1 ? ` ~ ${last}` : ''} 공통 목표 입력..." class="flex-1 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-800 outline-none focus:border-indigo-400" required>
-                            <button type="submit" class="px-3.5 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold shadow-sm hover:bg-indigo-700 transition shrink-0">
-                                추가
-                            </button>
-                        </form>
-                        <button type="button" onclick="clearSelectedDateRange()" class="w-full py-2 rounded-xl bg-slate-100 text-slate-600 text-xs font-semibold hover:bg-slate-200 transition">
-                            선택 해제 (${selectedDateRange.length}일)
-                        </button>
-                    </div>
-                `;
-                container.innerHTML = html;
-                return;
-            }
-
-            html = '<p class="text-[11px] text-slate-400 text-center mb-2">날짜를 <strong class="text-indigo-600">드래그</strong>하면 선택한 기간의 목표를 세울 수 있어요!</p>';
-            html += '<div class="grid grid-cols-7 gap-1 text-center mb-1">';
-            dayNames.forEach((name, idx) => {
-                html += `<div class="text-[10px] font-bold py-1 ${idx === 0 ? 'text-rose-400' : (idx === 6 ? 'text-blue-400' : 'text-slate-400')}">${name}</div>`;
-            });
-            html += '</div><div id="monthly-calendar-grid" class="grid grid-cols-7 gap-1 select-none touch-none">';
-
-            for (let i = 0; i < startDayOfWeek; i++) {
-                html += '<div></div>';
-            }
-
-            for (let day = 1; day <= lastDate; day++) {
-                const dateObj = new Date(y, m - 1, day);
-                const dateStr = getTodayStr(dateObj);
-                const tasks = appData.tasks[dateStr] || [];
-                const doneCount = tasks.filter(t => t.done).length;
-                const isSelected = dateStr === currentDateStr;
-                const isToday = dateStr === todayStr;
-
-                let dotHtml = '';
-                if (tasks.length > 0) {
-                    const allDone = doneCount === tasks.length;
-                    dotHtml = `<span class="w-1.5 h-1.5 rounded-full mt-0.5 ${allDone ? 'bg-emerald-500' : 'bg-indigo-500'}"></span>`;
-                }
-
-                html += `
-                    <button type="button" data-date="${dateStr}" class="calendar-day-cell aspect-square rounded-xl flex flex-col items-center justify-center text-xs transition ${
-                        isSelected
-                            ? 'bg-indigo-600 text-white font-bold shadow-sm'
-                            : (isToday ? 'bg-indigo-50 text-indigo-700 font-bold border border-indigo-200' : 'bg-slate-50 text-slate-700 hover:bg-indigo-50')
-                    }">
-                        <span class="pointer-events-none">${day}</span>
-                        ${isSelected && tasks.length > 0 ? '<span class="w-1.5 h-1.5 rounded-full mt-0.5 bg-white pointer-events-none"></span>' : dotHtml}
-                    </button>
-                `;
-            }
-            html += '</div>';
-            html += '<p class="text-[10px] text-slate-400 text-center mt-3">● 파란점: 진행 중 · ● 초록점: 모두 완료</p>';
-
-            container.innerHTML = html;
-
-            const grid = document.getElementById('monthly-calendar-grid');
-            if (!grid) return;
-
-            const highlightRange = () => {
-                if (!dragStartDateStr || !dragEndDateStr) return;
-                const range = getDateRangeArray(dragStartDateStr, dragEndDateStr);
-                grid.querySelectorAll('.calendar-day-cell').forEach(cell => {
-                    const dStr = cell.dataset.date;
-                    if (range.includes(dStr)) {
-                        cell.classList.add('bg-indigo-500', 'text-white', 'font-bold');
-                        cell.classList.remove('bg-slate-50', 'text-slate-700');
-                    } else {
-                        cell.classList.remove('bg-indigo-500', 'text-white', 'font-bold');
-                    }
-                });
-            };
-
-            const finishDrag = () => {
-                if (!isDraggingCalendar) return;
-                isDraggingCalendar = false;
-                if (dragStartDateStr && dragEndDateStr) {
-                    const range = getDateRangeArray(dragStartDateStr, dragEndDateStr);
-                    if (range.length > 1) {
-                        selectedDateRange = range;
-                        renderWeeklyOverview();
-                        showToast(`${range.length}일 기간의 목표를 세워보세요!`);
-                    } else {
-                        selectDateFromOverview(dragStartDateStr);
-                    }
-                }
-                dragStartDateStr = null;
-                dragEndDateStr = null;
-            };
-
-            grid.addEventListener('mousedown', (e) => {
-                const cell = e.target.closest('.calendar-day-cell');
-                if (!cell) return;
-                isDraggingCalendar = true;
-                dragStartDateStr = cell.dataset.date;
-                dragEndDateStr = cell.dataset.date;
-                highlightRange();
-            });
-
-            grid.addEventListener('mouseover', (e) => {
-                if (!isDraggingCalendar) return;
-                const cell = e.target.closest('.calendar-day-cell');
-                if (!cell) return;
-                dragEndDateStr = cell.dataset.date;
-                highlightRange();
-            });
-
-            window.addEventListener('mouseup', finishDrag, { once: true });
-
-            grid.addEventListener('touchstart', (e) => {
-                const touch = e.touches[0];
-                const el = document.elementFromPoint(touch.clientX, touch.clientY);
-                const cell = el ? el.closest('.calendar-day-cell') : null;
-                if (!cell) return;
-                isDraggingCalendar = true;
-                dragStartDateStr = cell.dataset.date;
-                dragEndDateStr = cell.dataset.date;
-                highlightRange();
-            }, { passive: true });
-
-            grid.addEventListener('touchmove', (e) => {
-                if (!isDraggingCalendar) return;
-                const touch = e.touches[0];
-                const el = document.elementFromPoint(touch.clientX, touch.clientY);
-                const cell = el ? el.closest('.calendar-day-cell') : null;
-                if (!cell) return;
-                dragEndDateStr = cell.dataset.date;
-                highlightRange();
-            }, { passive: true });
-
-            grid.addEventListener('touchend', finishDrag);
-        }
-
-        function addRangeTask(e) {
-            e.preventDefault();
-            const input = document.getElementById('range-task-input');
-            const text = input.value.trim();
-            if (!text || selectedDateRange.length === 0) return;
-
-            const isWeeklyGoal = selectedDateRange.length >= 7;
-            const rangeGroupId = `range_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
-
-            selectedDateRange.forEach(dateStr => {
-                if (!appData.tasks[dateStr]) {
-                    appData.tasks[dateStr] = [];
-                }
-                appData.tasks[dateStr].unshift({
-                    id: Date.now().toString() + Math.random().toString(36).slice(2, 6),
-                    subject: '국어',
-                    color: 'bg-rose-100 text-rose-700',
-                    text: text,
-                    target: '',
-                    startPage: null,
-                    endPage: null,
-                    hours: null,
-                    startTime: null,
-                    isWeeklyGoal: isWeeklyGoal,
-                    rangeGroupId: rangeGroupId,
-                    done: false
-                });
-            });
-
-            const startDay = parseInt(selectedDateRange[0].split('-')[2], 10);
-            const endDay = parseInt(selectedDateRange[selectedDateRange.length - 1].split('-')[2], 10);
-            const rangeLabel = selectedDateRange.length > 1 ? `${startDay}~${endDay}일` : `${startDay}일`;
-            const todoText = `${text}(${rangeLabel})`;
-            const monthKey = selectedDateRange[0].slice(0, 7);
-
-            if (!appData.monthlyTodos[monthKey]) {
-                appData.monthlyTodos[monthKey] = [];
-            }
-            const exists = appData.monthlyTodos[monthKey].some(item => item.sourceRangeGroupId === rangeGroupId || item.text === todoText);
-            if (!exists) {
-                appData.monthlyTodos[monthKey].push({
-                    id: Date.now().toString() + Math.random().toString(36).slice(2, 5),
-                    text: todoText,
-                    done: false,
-                    sourceRangeGroupId: rangeGroupId,
-                    sourceDates: [...selectedDateRange]
-                });
-            }
-
-            saveData();
-            if (selectedDateRange.includes(currentDateStr)) {
-                renderTasks();
-            }
-            renderWeeklyOverview();
-            updateWeeklyProgress();
-            showToast(`${selectedDateRange.length}일의 목표가 추가되고 월간 TO-DO에도 정리되었어요!`);
         }
 
         function renderMonthlyOverview() {
@@ -1937,785 +1366,153 @@
             const startDayOfWeek = firstDay.getDay();
             const todayStr = getTodayStr();
             const dayNames = ['일', '월', '화', '수', '목', '금', '토'];
+            const monthKey = `${y}-${String(m).padStart(2, '0')}`;
 
-            const formatStudyTimeHM = (sec) => {
-                const totalMinutes = Math.floor((sec || 0) / 60);
-                if (totalMinutes <= 0) return '';
-                const hours = Math.floor(totalMinutes / 60);
-                const minutes = totalMinutes % 60;
-                return `${hours}H ${minutes}M`;
-            };
+            document.getElementById('overview-title').textContent = `${y}년 ${m}월 MONTHLY 플래너`;
 
-            document.getElementById('overview-title').textContent = `${y}년 ${m}월 한달 플래너`;
-
-            const cells = [];
-            for (let i = startDayOfWeek - 1; i >= 0; i--) {
-                const prevDate = new Date(y, m - 1, -i);
-                cells.push({ dateObj: prevDate, dateStr: getTodayStr(prevDate), inMonth: false });
-            }
-            for (let d = 1; d <= lastDate; d++) {
-                const curDate = new Date(y, m - 1, d);
-                cells.push({ dateObj: curDate, dateStr: getTodayStr(curDate), inMonth: true });
-            }
-            while (cells.length % 7 !== 0) {
-                const nextDate = new Date(y, m, cells.length - (startDayOfWeek + lastDate) + 1);
-                cells.push({ dateObj: nextDate, dateStr: getTodayStr(nextDate), inMonth: false });
-            }
-
-            const weeks = [];
-            for (let i = 0; i < cells.length; i += 7) {
-                weeks.push(cells.slice(i, i + 7));
-            }
-
-            const getSubjectBadgeStyle = (subject) => {
-                switch (subject) {
-                    case '국어': return 'bg-rose-100 text-rose-700 border-rose-200/70';
-                    case '수학': return 'bg-sky-100 text-sky-700 border-sky-200/70';
-                    case '영어': return 'bg-amber-100 text-amber-700 border-amber-200/70';
-                    case '탐구': return 'bg-emerald-100 text-emerald-700 border-emerald-200/70';
-                    case '자격증': return 'bg-violet-100 text-violet-700 border-violet-200/70';
-                    default: return 'bg-slate-100 text-slate-700 border-slate-200/70';
-                }
-            };
-
-            let html = '<div class="bg-white border border-slate-100 rounded-2xl p-2 md:p-3 shadow-sm space-y-1.5">';
-            html += '<div class="grid grid-cols-7 text-center border-b border-slate-100 pb-1.5">';
+            let html = '<div class="bg-white border border-slate-100 rounded-2xl p-2 md:p-3 shadow-sm">';
+            html += '<div class="grid grid-cols-7 text-center border-b border-slate-100 pb-1.5 mb-1">';
             dayNames.forEach((name, idx) => {
                 html += `<div class="text-[10px] md:text-xs font-bold ${idx === 0 ? 'text-rose-400' : (idx === 6 ? 'text-blue-400' : 'text-slate-400')}">${name}</div>`;
             });
-            html += '</div>';
+            html += '</div><div class="grid grid-cols-7 gap-1">';
 
-            weeks.forEach(weekCells => {
-                const weekDateStrs = weekCells.map(c => c.dateStr);
+            for (let i = 0; i < startDayOfWeek; i++) html += '<div></div>';
+            for (let d = 1; d <= lastDate; d++) {
+                const dateStr = getTodayStr(new Date(y, m - 1, d));
+                const tasks = appData.tasks[dateStr] || [];
+                const totalAmt = tasks.reduce((acc, t) => acc + (Number(t.amount) || 0), 0);
+                const doneAmt = tasks.filter(t => t.done).reduce((acc, t) => acc + (Number(t.amount) || 0), 0);
+                const isToday = dateStr === todayStr;
+                const isSelected = dateStr === currentDateStr;
 
-                const spanMap = new Map();
-                weekCells.forEach((cell, colIdx) => {
-                    const tasks = appData.tasks[cell.dateStr] || [];
-                    tasks.forEach(t => {
-                        if (!t.isWeeklyGoal) return;
-                        const key = `${t.subject || '기타'}::${t.text}`;
-                        if (!spanMap.has(key)) {
-                            spanMap.set(key, {
-                                key,
-                                text: t.text,
-                                subject: t.subject || '기타',
-                                done: !!t.done,
-                                cols: new Set([colIdx])
-                            });
-                        } else {
-                            const entry = spanMap.get(key);
-                            entry.cols.add(colIdx);
-                            entry.done = entry.done && !!t.done;
-                        }
-                    });
-                });
-
-                const spanBars = [];
-                spanMap.forEach(entry => {
-                    const sortedCols = Array.from(entry.cols).sort((a, b) => a - b);
-                    if (sortedCols.length >= 2) {
-                        let segStart = sortedCols[0];
-                        let prev = sortedCols[0];
-                        for (let i = 1; i <= sortedCols.length; i++) {
-                            const cur = sortedCols[i];
-                            if (cur !== prev + 1) {
-                                spanBars.push({
-                                    startCol: segStart,
-                                    span: prev - segStart + 1,
-                                    text: entry.text,
-                                    subject: entry.subject,
-                                    done: entry.done
-                                });
-                                segStart = cur;
-                            }
-                            prev = cur;
-                        }
-                    }
-                });
-
-                const spannedKeysByCol = Array.from({ length: 7 }, () => new Set());
-                spanBars.forEach(bar => {
-                    for (let c = bar.startCol; c < bar.startCol + bar.span; c++) {
-                        spannedKeysByCol[c].add(`${bar.subject}::${bar.text}`);
-                    }
-                });
-
-                html += '<div class="border-b last:border-b-0 border-slate-100 pb-1.5">';
-                html += '<div class="grid grid-cols-7 gap-0.5 mb-1">';
-                weekCells.forEach((cell, idx) => {
-                    const isToday = cell.dateStr === todayStr;
-                    const isSelected = cell.dateStr === currentDateStr;
-                    const studyLabel = formatStudyTimeHM(appData.studyTime[cell.dateStr] || 0);
-                    const dayColor = !cell.inMonth
-                        ? 'text-slate-300'
-                        : (idx === 0 ? 'text-rose-500' : (idx === 6 ? 'text-blue-500' : 'text-slate-700'));
-                    html += `
-                        <button type="button" onclick="selectDateFromOverview('${cell.dateStr}')" class="flex flex-col items-center py-0.5 rounded-lg transition hover:bg-slate-50">
-                            <span class="text-[11px] md:text-xs font-bold w-5 h-5 md:w-6 md:h-6 flex items-center justify-center rounded-full ${
-                                isToday ? 'bg-indigo-600 text-white' : (isSelected ? 'bg-indigo-100 text-indigo-700' : dayColor)
-                            }">${cell.dateObj.getDate()}</span>
-                            ${studyLabel ? `<span class="text-[8px] md:text-[10px] font-mono font-bold text-emerald-600 leading-tight mt-0.5 truncate max-w-full">${studyLabel}</span>` : ''}
-                        </button>
-                    `;
-                });
-                html += '</div>';
-
-                if (spanBars.length > 0) {
-                    html += '<div class="grid grid-cols-7 gap-0.5 mb-1">';
-                    spanBars.slice(0, 2).forEach(bar => {
-                        const styleClass = getSubjectBadgeStyle(bar.subject);
-                        html += `
-                            <button type="button" onclick="selectDateFromOverview('${weekDateStrs[bar.startCol]}')" style="grid-column: ${bar.startCol + 1} / span ${bar.span};" class="text-left text-[9px] md:text-[11px] font-semibold px-1.5 py-0.5 rounded-md border truncate ${styleClass} ${bar.done ? 'line-through opacity-60' : ''}">
-                                ${escapeHtml(bar.text)}
-                            </button>
-                        `;
-                    });
-                    html += '</div>';
-                }
-
-                html += '<div class="grid grid-cols-7 gap-0.5">';
-                weekCells.forEach((cell, idx) => {
-                    const tasks = appData.tasks[cell.dateStr] || [];
-                    const filteredTasks = tasks.filter(t => !spannedKeysByCol[idx].has(`${t.subject || '기타'}::${t.text}`));
-                    const visibleTasks = filteredTasks.slice(0, 3);
-                    const extraCount = filteredTasks.length - visibleTasks.length;
-
-                    html += `<div onclick="selectDateFromOverview('${cell.dateStr}')" class="min-h-[54px] md:min-h-[76px] rounded-lg p-0.5 cursor-pointer hover:bg-slate-50/90 transition flex flex-col gap-0.5 overflow-hidden">`;
-                    visibleTasks.forEach(t => {
-                        const styleClass = getSubjectBadgeStyle(t.subject);
-                        html += `
-                            <div class="text-[9px] md:text-[11px] leading-tight px-1 py-0.5 rounded border truncate ${styleClass} ${t.done ? 'line-through opacity-55' : ''}">
-                                · ${escapeHtml(t.text)}
-                            </div>
-                        `;
-                    });
-                    if (extraCount > 0) {
-                        html += `<div class="text-[9px] font-semibold text-slate-400 px-1">+${extraCount}</div>`;
-                    }
-                    html += '</div>';
-                });
-                html += '</div>';
-                html += '</div>';
-            });
-
-            html += '</div>';
-            html += '<p class="text-[10px] text-slate-400 text-center mt-2">날짜나 목표를 누르면 해당 날짜의 플래너로 이동합니다.</p>';
-
-            const monthKey = `${y}-${String(m).padStart(2, '0')}`;
-            const monthlyGoalText = appData.monthlyGoals[monthKey] || '';
-            const monthlyMemoText = appData.memos[currentDateStr] || '';
-            const monthlyTodos = appData.monthlyTodos[monthKey] || [];
-
-            html += `
-                <div class="mt-3 grid grid-cols-1 lg:grid-cols-12 gap-3">
-                    <div class="lg:col-span-5 grid grid-cols-2 lg:grid-cols-1 gap-2">
-                        <div class="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-sm flex flex-col">
-                            <div class="bg-slate-100 border-b border-slate-200 px-2.5 py-1 text-[10px] font-bold tracking-wider text-slate-600">GOAL</div>
-                            <textarea id="monthly-goal-input" rows="3" oninput="saveMonthlyGoal('${monthKey}', this.value)" placeholder="이번 달 목표를 적어보세요" class="p-2 text-[11px] md:text-xs text-slate-700 outline-none resize-none flex-1 bg-white"></textarea>
-                        </div>
-                        <div class="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-sm flex flex-col">
-                            <div class="bg-slate-100 border-b border-slate-200 px-2.5 py-1 text-[10px] font-bold tracking-wider text-slate-600">MEMO</div>
-                            <textarea id="monthly-memo-input" rows="3" oninput="saveMonthlyMemo(this.value)" placeholder="메모를 남겨보세요" class="p-2 text-[11px] md:text-xs text-slate-700 outline-none resize-none flex-1 bg-white"></textarea>
-                        </div>
-                    </div>
-
-                    <div class="lg:col-span-7 bg-white border border-slate-200 rounded-xl overflow-hidden shadow-sm">
-                        <div class="bg-slate-100 border-b border-slate-200 px-2.5 py-1.5 flex items-center justify-between">
-                            <span class="text-[10px] font-bold tracking-wider text-slate-600">TO-DO</span>
-                            <span class="text-[10px] font-mono text-slate-500">${monthlyTodos.filter(t => t.done).length}/${monthlyTodos.length}</span>
-                        </div>
-                        <form onsubmit="addMonthlyTodo(event, '${monthKey}')" class="flex items-center border-b border-slate-100">
-                            <input type="text" id="monthly-todo-input" placeholder="월간 할 일 추가..." class="flex-1 px-2.5 py-2 text-xs text-slate-800 outline-none bg-white" required>
-                            <button type="submit" class="px-3 py-2 text-xs font-bold text-indigo-600 hover:bg-indigo-50 transition">추가</button>
-                        </form>
-                        <div class="divide-y divide-slate-100">
-            `;
-
-            if (monthlyTodos.length === 0) {
-                html += '<div class="px-3 py-3 text-[11px] text-slate-400 text-center">등록된 월간 TO-DO가 없습니다.</div>';
-            } else {
-                monthlyTodos.forEach(item => {
-                    html += `
-                        <div class="flex items-center justify-between px-2.5 py-2 gap-2 hover:bg-slate-50/80 transition">
-                            <label class="flex items-center gap-2.5 flex-1 min-w-0 cursor-pointer">
-                                <input type="checkbox" class="w-4 h-4 rounded border-slate-300 accent-indigo-600 cursor-pointer shrink-0" ${item.done ? 'checked' : ''} onchange="toggleMonthlyTodo('${monthKey}', '${item.id}')">
-                                <span class="text-xs text-slate-700 truncate ${item.done ? 'line-through text-slate-400' : ''}">${escapeHtml(item.text)}</span>
-                            </label>
-                            <button type="button" onclick="deleteMonthlyTodo('${monthKey}', '${item.id}')" class="text-slate-300 hover:text-rose-500 text-xs px-1 transition shrink-0" title="삭제">
-                                <i class="fa-solid fa-xmark"></i>
-                            </button>
-                        </div>
-                    `;
-                });
+                html += `
+                    <button type="button" onclick="selectDateFromOverview('${dateStr}')" class="min-h-[60px] md:min-h-[78px] rounded-xl p-1 flex flex-col items-start justify-between text-left border transition ${
+                        isSelected ? 'border-indigo-500 bg-indigo-50/60' : (isToday ? 'border-indigo-200 bg-indigo-50/30' : 'border-slate-100 hover:bg-slate-50')
+                    }">
+                        <span class="text-[11px] font-bold ${isToday ? 'text-indigo-600' : 'text-slate-700'}">${d}</span>
+                        ${totalAmt > 0 ? `<span class="text-[9px] font-mono font-bold px-1 py-0.5 rounded bg-emerald-50 text-emerald-700">${doneAmt}/${totalAmt}p</span>` : '<span class="text-[9px] text-slate-300">-</span>'}
+                    </button>
+                `;
             }
+            html += '</div></div>';
+
+            // 한 달 요약: 주간 목표별 남은 양 + 메모/TO-DO
+            const weekKeys = Object.keys(appData.weeklyGoals || {}).filter(k => k.startsWith(monthKey));
+            const monthGoals = weekKeys.flatMap(k => appData.weeklyGoals[k] || []);
 
             html += `
-                        </div>
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 mt-3">
+                    <div class="lg:col-span-6 bg-white border border-slate-200 rounded-2xl p-3 space-y-2">
+                        <h3 class="text-xs font-bold text-slate-800">이번 달 주간 목표 정리</h3>
+                        ${monthGoals.length === 0 ? '<p class="text-xs text-slate-400">등록된 주간 목표가 없습니다.</p>' : monthGoals.map(g => {
+                            const weekDates = getWeekDates(g.id ? currentDateStr : `${monthKey}-01`);
+                            const stats = getWeeklyGoalStats(g, weekDates.map(d => getTodayStr(d)));
+                            return `<div class="flex items-center justify-between text-xs bg-slate-50 rounded-xl px-3 py-2">
+                                <span class="font-semibold text-slate-700 truncate">${escapeHtml(g.title)}</span>
+                                <span class="font-mono font-bold text-indigo-600 shrink-0">남음 ${stats.remaining}p</span>
+                            </div>`;
+                        }).join('')}
+                    </div>
+                    <div class="lg:col-span-6 bg-white border border-slate-200 rounded-2xl p-3 space-y-2">
+                        <h3 class="text-xs font-bold text-slate-800">이번 달 메모</h3>
+                        <textarea rows="4" oninput="saveMonthlyMemo(this.value)" placeholder="한 달 정리 메모를 남겨보세요" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-xs outline-none focus:border-indigo-400 resize-none">${escapeHtml(appData.memos[currentDateStr] || '')}</textarea>
                     </div>
                 </div>
             `;
-
             container.innerHTML = html;
-
-            const goalEl = document.getElementById('monthly-goal-input');
-            const memoEl = document.getElementById('monthly-memo-input');
-            if (goalEl) goalEl.value = monthlyGoalText;
-            if (memoEl) memoEl.value = monthlyMemoText;
         }
 
-        function saveMonthlyGoal(monthKey, value) {
-            appData.monthlyGoals[monthKey] = value;
+        function saveMonthlyMemo(val) {
+            appData.memos[currentDateStr] = val;
             saveData();
-        }
-
-        function saveMonthlyMemo(value) {
-            appData.memos[currentDateStr] = value;
-            saveData();
-        }
-
-        function addMonthlyTodo(e, monthKey) {
-            e.preventDefault();
-            const input = document.getElementById('monthly-todo-input');
-            const text = input.value.trim();
-            if (!text) return;
-            if (!appData.monthlyTodos[monthKey]) {
-                appData.monthlyTodos[monthKey] = [];
-            }
-            appData.monthlyTodos[monthKey].push({
-                id: Date.now().toString() + Math.random().toString(36).slice(2, 5),
-                text,
-                done: false
-            });
-            saveData();
-            renderMonthlyOverview();
-        }
-
-        function toggleMonthlyTodo(monthKey, todoId) {
-            const list = appData.monthlyTodos[monthKey] || [];
-            const item = list.find(t => t.id === todoId);
-            if (!item) return;
-            item.done = !item.done;
-            saveData();
-            renderMonthlyOverview();
-        }
-
-        function deleteMonthlyTodo(monthKey, todoId) {
-            if (!appData.monthlyTodos[monthKey]) return;
-            appData.monthlyTodos[monthKey] = appData.monthlyTodos[monthKey].filter(t => t.id !== todoId);
-            saveData();
-            renderMonthlyOverview();
-            showToast('삭제되었습니다.');
         }
 
         function escapeHtml(str) {
-            return String(str || '')
-                .replace(/&/g, '&amp;')
-                .replace(/</g, '&lt;')
-                .replace(/>/g, '&gt;')
-                .replace(/"/g, '&quot;')
-                .replace(/'/g, '&#39;');
+            return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
         }
+
+        function openSettingsModal() {
+            document.getElementById('dday-title-input').value = appData.dday?.title || '';
+            document.getElementById('dday-date-input').value = appData.dday?.date || '';
+            document.getElementById('settings-modal').classList.remove('hidden');
+        }
+        function closeSettingsModal() { document.getElementById('settings-modal').classList.add('hidden'); }
+        function openAccountModal() { document.getElementById('account-modal').classList.remove('hidden'); }
+        function closeAccountModal() { document.getElementById('account-modal').classList.add('hidden'); }
 
         function renderDday() {
-            const headerDday = document.getElementById('header-dday');
-            if (!headerDday) return;
+            const el = document.getElementById('header-dday');
+            if (!el) return;
             const title = (appData.dday?.title || '').trim();
             const dateStr = (appData.dday?.date || '').trim();
-            if (!title || !dateStr) {
-                headerDday.textContent = '오늘도 집중해서 목표를 달성해요! 🔥';
-                return;
-            }
-            const today = new Date();
-            today.setHours(0, 0, 0, 0);
+            if (!title || !dateStr) { el.textContent = '오늘도 집중해서 목표를 달성해요! 🔥'; return; }
+            const today = new Date(); today.setHours(0, 0, 0, 0);
             const [y, m, d] = dateStr.split('-').map(Number);
-            const target = new Date(y, m - 1, d);
-            target.setHours(0, 0, 0, 0);
-            const diffDays = Math.round((target - today) / (1000 * 60 * 60 * 24));
-            const badge = diffDays === 0 ? 'D-Day' : (diffDays > 0 ? `D-${diffDays}` : `D+${Math.abs(diffDays)}`);
-            headerDday.textContent = `${title} · ${badge}`;
+            const target = new Date(y, m - 1, d); target.setHours(0, 0, 0, 0);
+            const diff = Math.round((target - today) / 86400000);
+            el.textContent = `${title} · ${diff === 0 ? 'D-Day' : (diff > 0 ? `D-${diff}` : `D+${Math.abs(diff)}`)}`;
         }
-
         function saveDday() {
-            const title = document.getElementById('dday-title-input').value.trim();
-            const date = document.getElementById('dday-date-input').value;
-            appData.dday = { title, date };
-            saveData();
-            renderDday();
-            closeSettingsModal();
-            showToast('D-Day가 저장되었어요!');
+            appData.dday = { title: document.getElementById('dday-title-input').value.trim(), date: document.getElementById('dday-date-input').value };
+            saveData(); renderDday(); closeSettingsModal(); showToast('D-Day가 저장되었어요!');
+        }
+        function clearDday() { appData.dday = { title: '', date: '' }; saveData(); renderDday(); closeSettingsModal(); }
+
+        function updateAccountUI(user) {
+            const label = document.getElementById('account-label');
+            const signedOut = document.getElementById('account-signed-out-view');
+            const signedIn = document.getElementById('account-signed-in-view');
+            const emailEl = document.getElementById('signed-in-email');
+            if (user && !user.isAnonymous && user.email) {
+                if (label) label.textContent = user.email.split('@')[0];
+                if (emailEl) emailEl.textContent = user.email;
+                signedOut?.classList.add('hidden'); signedIn?.classList.remove('hidden');
+            } else {
+                if (label) label.textContent = '로그인';
+                signedOut?.classList.remove('hidden'); signedIn?.classList.add('hidden');
+            }
+        }
+        async function handleAccountSignIn() {
+            try { await window.__authSignIn(document.getElementById('auth-email-input').value.trim(), document.getElementById('auth-password-input').value); closeAccountModal(); showToast('로그인되었어요!'); } catch (e) { alert('로그인 실패'); }
+        }
+        async function handleAccountSignUp() {
+            try { await window.__authSignUp(document.getElementById('auth-email-input').value.trim(), document.getElementById('auth-password-input').value); closeAccountModal(); showToast('회원가입 완료!'); } catch (e) { alert('회원가입 실패'); }
+        }
+        async function handleAccountSignOut() {
+            if (window.__authSignOut) { await window.__authSignOut(); closeAccountModal(); showToast('로그아웃되었습니다.'); }
         }
 
-        function clearDday() {
-            appData.dday = { title: '', date: '' };
-            saveData();
-            renderDday();
-            closeSettingsModal();
-            showToast('D-Day가 초기화되었습니다.');
-        }
-
+        // 복습 퀴즈 헬퍼 (기존 유지)
         function getGeminiApiKey() {
-            const injected = typeof window.__GEMINI_API_KEY === 'string' ? window.__GEMINI_API_KEY.trim() : '';
-            if (injected) return injected;
-            try {
-                return (localStorage.getItem(GEMINI_API_KEY_STORAGE) || '').trim();
-            } catch (e) {
-                return '';
-            }
+            try { return (localStorage.getItem(GEMINI_API_KEY_STORAGE) || '').trim(); } catch (e) { return ''; }
         }
-
         function saveGeminiApiKey(val) {
-            try {
-                const trimmed = String(val || '').trim();
-                if (trimmed) {
-                    localStorage.setItem(GEMINI_API_KEY_STORAGE, trimmed);
-                } else {
-                    localStorage.removeItem(GEMINI_API_KEY_STORAGE);
-                }
-            } catch (e) {
-                console.error('Gemini API 키 저장 실패:', e);
+            try { const t = String(val || '').trim(); if (t) localStorage.setItem(GEMINI_API_KEY_STORAGE, t); else localStorage.removeItem(GEMINI_API_KEY_STORAGE); } catch (e) {}
+        }
+        function clearGeminiApiKey() { saveGeminiApiKey(''); const i = document.getElementById('gemini-api-key-input'); if (i) i.value = ''; }
+        function toggleGeminiApiKeyVisibility() { const i = document.getElementById('gemini-api-key-input'); if (i) i.type = i.type === 'password' ? 'text' : 'password'; }
+        function syncGeminiApiKeyInput() { const i = document.getElementById('gemini-api-key-input'); if (i) i.value = getGeminiApiKey(); }
+        function switchReviewSubTab(sub) {
+            const isPdf = sub === 'pdf';
+            document.getElementById('review-panel-photo').classList.toggle('hidden', isPdf);
+            document.getElementById('review-panel-pdf').classList.toggle('hidden', !isPdf);
+        }
+
+        function applyLaptopAutoScale() {
+            const wrapper = document.getElementById('laptop-scale-wrapper');
+            if (!wrapper) return;
+            if (window.innerWidth < 768) { wrapper.style.transform = ''; wrapper.style.width = ''; wrapper.style.marginBottom = ''; return; }
+            wrapper.style.transform = 'scale(1)'; wrapper.style.width = '100%'; wrapper.style.marginBottom = '';
+            const rect = wrapper.getBoundingClientRect();
+            const scale = Math.max(0.72, Math.min(1, (window.innerHeight - 36) / Math.max(1, rect.height), (window.innerWidth - 24) / Math.max(1, rect.width)));
+            if (scale < 0.999) {
+                wrapper.style.transform = `scale(${scale.toFixed(3)})`;
+                wrapper.style.width = `${(100 / scale).toFixed(2)}%`;
+                wrapper.style.marginBottom = `${-Math.round(rect.height * (1 - scale))}px`;
             }
         }
 
-        function clearGeminiApiKey() {
-            saveGeminiApiKey('');
-            const input = document.getElementById('gemini-api-key-input');
-            if (input) input.value = '';
-            showToast('저장된 Gemini API 키를 삭제했습니다.');
-        }
-
-        function toggleGeminiApiKeyVisibility() {
-            const input = document.getElementById('gemini-api-key-input');
-            if (!input) return;
-            input.type = input.type === 'password' ? 'text' : 'password';
-        }
-
-        function syncGeminiApiKeyInput() {
-            const input = document.getElementById('gemini-api-key-input');
-            if (!input) return;
-            try {
-                input.value = localStorage.getItem(GEMINI_API_KEY_STORAGE) || '';
-            } catch (e) {
-                input.value = '';
-            }
-        }
-
-        // --- 사진 복습 퀴즈 ---
-        let reviewPhotoBase64 = '';
-        let reviewPhotoMimeType = 'image/jpeg';
-        let reviewQuizItems = [];
-        let reviewUserAnswers = {};
-
-        function handleReviewPhotoChange(event) {
-            const file = event.target.files && event.target.files[0];
-            if (!file) return;
-            reviewPhotoMimeType = file.type || 'image/jpeg';
-            const reader = new FileReader();
-            reader.onload = () => {
-                const result = String(reader.result || '');
-                reviewPhotoBase64 = result.split(',')[1] || '';
-                const preview = document.getElementById('review-photo-preview');
-                const wrap = document.getElementById('review-preview-wrap');
-                const placeholder = document.getElementById('review-upload-placeholder');
-                if (preview) preview.src = result;
-                wrap?.classList.remove('hidden');
-                placeholder?.classList.add('hidden');
-                document.getElementById('generate-quiz-btn').disabled = !reviewPhotoBase64;
-            };
-            reader.readAsDataURL(file);
-        }
-
-        async function generateReviewQuiz() {
-            if (!reviewPhotoBase64) return;
-            const errEl = document.getElementById('review-quiz-error');
-            errEl?.classList.add('hidden');
-            document.getElementById('review-quiz-loading').classList.remove('hidden');
-            document.getElementById('review-quiz-container').innerHTML = '';
-            document.getElementById('review-quiz-result').classList.add('hidden');
-            document.getElementById('generate-quiz-btn').disabled = true;
-
-            const payload = {
-                contents: [{
-                    role: 'user',
-                    parts: [
-                        { text: '이 공부 노트/교재 사진의 핵심 내용을 바탕으로 객관식 복습 퀴즈 3~5문항을 한국어로 만들어 주세요. 각 문항에 4개 선택지, 정답 인덱스(0~3), 짧은 해설을 포함하세요.' },
-                        { inlineData: { mimeType: reviewPhotoMimeType, data: reviewPhotoBase64 } }
-                    ]
-                }],
-                generationConfig: {
-                    responseMimeType: 'application/json',
-                    responseSchema: {
-                        type: 'ARRAY',
-                        items: {
-                            type: 'OBJECT',
-                            properties: {
-                                question: { type: 'STRING' },
-                                options: { type: 'ARRAY', items: { type: 'STRING' } },
-                                answerIndex: { type: 'INTEGER' },
-                                explanation: { type: 'STRING' }
-                            },
-                            required: ['question', 'options', 'answerIndex', 'explanation']
-                        }
-                    }
-                }
-            };
-            const apiKey = getGeminiApiKey();
-            if (!apiKey) {
-                if (errEl) {
-                    errEl.textContent = 'Gemini API 키가 없습니다. 기출 문제 퀴즈 탭 아래의 API 키 입력란에 키를 입력해 주세요.';
-                    errEl.classList.remove('hidden');
-                }
-                document.getElementById('review-quiz-loading').classList.add('hidden');
-                document.getElementById('generate-quiz-btn').disabled = false;
-                return;
-            }
-            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${encodeURIComponent(apiKey)}`;
-
-            try {
-                const res = await fetch(apiUrl, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(payload)
-                });
-                if (!res.ok) throw new Error(`HTTP ${res.status}`);
-                const data = await res.json();
-                const rawJson = data?.candidates?.[0]?.content?.parts?.[0]?.text;
-                const parsed = JSON.parse(rawJson || '[]');
-                if (!Array.isArray(parsed) || parsed.length === 0) throw new Error('Empty quiz');
-                reviewQuizItems = parsed;
-                reviewUserAnswers = {};
-                renderReviewQuiz();
-            } catch (e) {
-                console.error('사진 복습 퀴즈 생성 실패:', e);
-                if (errEl) {
-                    errEl.textContent = '퀴즈를 만들지 못했어요. API 키 설정이나 사진 선명도를 확인해 주세요.';
-                    errEl.classList.remove('hidden');
-                }
-            } finally {
-                document.getElementById('review-quiz-loading').classList.add('hidden');
-                document.getElementById('generate-quiz-btn').disabled = false;
-            }
-        }
-
-        function renderReviewQuiz() {
-            const container = document.getElementById('review-quiz-container');
-            container.innerHTML = '';
-            reviewQuizItems.forEach((item, qIdx) => {
-                const selectedIdx = reviewUserAnswers[qIdx];
-                const isAnswered = typeof selectedIdx === 'number';
-                const card = document.createElement('div');
-                card.className = 'bg-white border border-slate-200 rounded-2xl p-4 space-y-2.5 shadow-sm';
-
-                const optionsHtml = (item.options || []).map((opt, oIdx) => {
-                    let cls = 'bg-slate-50 hover:bg-indigo-50 border-slate-200 text-slate-700';
-                    if (isAnswered) {
-                        if (oIdx === item.answerIndex) cls = 'bg-emerald-50 border-emerald-400 text-emerald-800 font-semibold';
-                        else if (oIdx === selectedIdx) cls = 'bg-rose-50 border-rose-300 text-rose-700';
-                    }
-                    return `<button type="button" onclick="selectReviewAnswer(${qIdx}, ${oIdx})" class="w-full text-left px-3.5 py-2 rounded-xl border text-xs transition ${cls}"><span class="font-bold mr-1.5">${oIdx + 1}.</span>${escapeHtml(opt)}</button>`;
-                }).join('');
-
-                const expHtml = isAnswered
-                    ? `<div class="text-xs rounded-xl p-3 ${selectedIdx === item.answerIndex ? 'bg-emerald-50 text-emerald-800' : 'bg-amber-50 text-amber-900'}"><span class="font-bold mr-1">${selectedIdx === item.answerIndex ? '정답!' : '오답!'}</span>${escapeHtml(item.explanation || '')}</div>`
-                    : '';
-
-                card.innerHTML = `<p class="text-xs font-bold text-indigo-600">복습 문제 ${qIdx + 1}</p><p class="text-sm font-bold text-slate-900">${escapeHtml(item.question || '')}</p><div class="space-y-1.5">${optionsHtml}</div>${expHtml}`;
-                container.appendChild(card);
-            });
-
-            const total = reviewQuizItems.length;
-            const answered = Object.keys(reviewUserAnswers).length;
-            const resultEl = document.getElementById('review-quiz-result');
-            if (total > 0 && answered >= total) {
-                const score = reviewQuizItems.reduce((acc, item, idx) => acc + (reviewUserAnswers[idx] === item.answerIndex ? 1 : 0), 0);
-                document.getElementById('review-score-text').textContent = `${score} / ${total} 정답`;
-                resultEl.classList.remove('hidden');
-            } else {
-                resultEl.classList.add('hidden');
-            }
-        }
-
-        function selectReviewAnswer(qIdx, oIdx) {
-            reviewUserAnswers[qIdx] = oIdx;
-            renderReviewQuiz();
-        }
-
-        function resetReviewQuiz() {
-            reviewUserAnswers = {};
-            renderReviewQuiz();
-        }
-
-        // --- PDF / 이미지 기출 문제 퀴즈 ---
-        let pdfQuizBase64 = '';
-        let pdfQuizMimeType = 'application/pdf';
-        let pdfQuizFileName = '';
-        let pdfQuizItems = [];
-        let pdfUserAnswers = {};
-
-        function switchReviewSubTab(subTab) {
-            const photoBtn = document.getElementById('review-subtab-photo');
-            const pdfBtn = document.getElementById('review-subtab-pdf');
-            const photoPanel = document.getElementById('review-panel-photo');
-            const pdfPanel = document.getElementById('review-panel-pdf');
-
-            const activeClass = ['bg-white', 'text-indigo-600', 'shadow-sm', 'font-bold'];
-            const inactiveClass = ['text-slate-500', 'hover:text-slate-700', 'font-semibold'];
-
-            if (subTab === 'pdf') {
-                photoPanel?.classList.add('hidden');
-                pdfPanel?.classList.remove('hidden');
-                pdfBtn?.classList.remove(...inactiveClass);
-                pdfBtn?.classList.add(...activeClass);
-                photoBtn?.classList.remove(...activeClass);
-                photoBtn?.classList.add(...inactiveClass);
-            } else {
-                pdfPanel?.classList.add('hidden');
-                photoPanel?.classList.remove('hidden');
-                photoBtn?.classList.remove(...inactiveClass);
-                photoBtn?.classList.add(...activeClass);
-                pdfBtn?.classList.remove(...activeClass);
-                pdfBtn?.classList.add(...inactiveClass);
-            }
-        }
-
-        function showPdfQuizError(msg) {
-            const el = document.getElementById('pdf-quiz-error');
-            if (!el) return;
-            el.textContent = msg;
-            el.classList.remove('hidden');
-        }
-
-        function hidePdfQuizError() {
-            const el = document.getElementById('pdf-quiz-error');
-            if (!el) return;
-            el.textContent = '';
-            el.classList.add('hidden');
-        }
-
-        function handlePdfQuizChange(event) {
-            const file = event.target.files && event.target.files[0];
-            if (!file) return;
-
-            const isPdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
-            const isImage = file.type.startsWith('image/');
-            if (!isPdf && !isImage) {
-                showPdfQuizError('PDF 또는 이미지 파일(JPG, PNG, WEBP 등)만 업로드할 수 있어요.');
-                return;
-            }
-
-            if (file.size > 15 * 1024 * 1024) {
-                showPdfQuizError('파일 크기가 15MB를 초과합니다. 더 작은 파일로 시도해 주세요.');
-                return;
-            }
-
-            pdfQuizMimeType = isPdf ? 'application/pdf' : (file.type || 'image/jpeg');
-            pdfQuizFileName = file.name;
-
-            const reader = new FileReader();
-            reader.onload = () => {
-                const result = String(reader.result || '');
-                const base64Part = result.split(',')[1] || '';
-                if (!base64Part) {
-                    showPdfQuizError('파일을 읽는 데 실패했습니다. 다시 시도해 주세요.');
-                    return;
-                }
-                pdfQuizBase64 = base64Part;
-                const nameEl = document.getElementById('pdf-file-name');
-                const metaEl = document.getElementById('pdf-file-meta');
-                if (nameEl) nameEl.textContent = file.name;
-                if (metaEl) metaEl.textContent = `${(file.size / (1024 * 1024)).toFixed(2)} MB · 준비 완료`;
-                document.getElementById('generate-pdf-quiz-btn').disabled = false;
-                hidePdfQuizError();
-            };
-            reader.onerror = () => {
-                showPdfQuizError('파일을 불러오는 중 오류가 발생했습니다.');
-            };
-            reader.readAsDataURL(file);
-        }
-
-        async function generatePdfQuiz() {
-            if (!pdfQuizBase64) {
-                showPdfQuizError('먼저 기출 문제 PDF 또는 이미지 파일을 업로드해 주세요.');
-                return;
-            }
-
-            hidePdfQuizError();
-            document.getElementById('pdf-quiz-loading').classList.remove('hidden');
-            document.getElementById('pdf-quiz-container').innerHTML = '';
-            document.getElementById('pdf-quiz-result').classList.add('hidden');
-            document.getElementById('generate-pdf-quiz-btn').disabled = true;
-
-            const prompt = '이 기출 문제 파일에서 핵심 문제들을 추출해 객관식 퀴즈(최대 5문항)로 만들어 주세요. 각 문제마다 4개의 선택지, 정답 인덱스(0~3), 짧은 해설을 한국어로 포함하세요.';
-            const payload = {
-                contents: [{
-                    role: 'user',
-                    parts: [
-                        { text: prompt },
-                        {
-                            inlineData: {
-                                mimeType: pdfQuizMimeType,
-                                data: pdfQuizBase64
-                            }
-                        }
-                    ]
-                }],
-                generationConfig: {
-                    responseMimeType: 'application/json',
-                    responseSchema: {
-                        type: 'ARRAY',
-                        items: {
-                            type: 'OBJECT',
-                            properties: {
-                                question: { type: 'STRING' },
-                                options: {
-                                    type: 'ARRAY',
-                                    items: { type: 'STRING' }
-                                },
-                                answerIndex: { type: 'INTEGER' },
-                                explanation: { type: 'STRING' }
-                            },
-                            required: ['question', 'options', 'answerIndex', 'explanation']
-                        }
-                    }
-                }
-            };
-            const apiKey = getGeminiApiKey();
-            if (!apiKey) {
-                showPdfQuizError('Gemini API 키가 없습니다. 아래 "Gemini API 키" 입력란에 API 키를 입력한 뒤 다시 시도해 주세요.');
-                document.getElementById('pdf-quiz-loading').classList.add('hidden');
-                document.getElementById('generate-pdf-quiz-btn').disabled = false;
-                return;
-            }
-            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${encodeURIComponent(apiKey)}`;
-
-            try {
-                let response = null;
-                let lastError = null;
-                let lastStatus = 0;
-                for (let attempt = 0; attempt < 3; attempt++) {
-                    try {
-                        response = await fetch(apiUrl, {
-                            method: 'POST',
-                            headers: { 'Content-Type': 'application/json' },
-                            body: JSON.stringify(payload)
-                        });
-                        lastStatus = response.status;
-                        if (response.ok) break;
-                        lastError = new Error(`HTTP ${response.status}`);
-                        if (response.status === 401 || response.status === 403) break;
-                    } catch (err) {
-                        lastError = err;
-                    }
-                    await new Promise(resolve => setTimeout(resolve, 1000 * Math.pow(2, attempt)));
-                }
-
-                if (!response || !response.ok) {
-                    if (lastStatus === 403 || lastStatus === 401) {
-                        throw new Error('API 권한 오류(HTTP 403): Gemini API 키가 없거나 이 도메인/프로젝트에서 호출이 허용되지 않았습니다.');
-                    }
-                    throw lastError || new Error('기출 퀴즈 생성 요청 실패');
-                }
-
-                const result = await response.json();
-                const rawJson = result?.candidates?.[0]?.content?.parts?.[0]?.text;
-                if (!rawJson) {
-                    throw new Error('퀴즈 응답이 비어 있습니다.');
-                }
-
-                const parsed = JSON.parse(rawJson);
-                if (!Array.isArray(parsed) || parsed.length === 0) {
-                    throw new Error('유효한 기출 퀴즈 항목이 없습니다.');
-                }
-
-                pdfQuizItems = parsed;
-                pdfUserAnswers = {};
-                renderPdfQuiz();
-                showToast('기출 문제 퀴즈가 생성되었어요!');
-            } catch (err) {
-                console.error('기출 퀴즈 생성 실패:', err);
-                const message = String(err?.message || '');
-                if (message.includes('403') || message.includes('권한')) {
-                    showPdfQuizError('API 권한이 거부되었어요(HTTP 403). 호스팅 환경에 Gemini API 키가 주입되어 있는지, 또는 API 키의 도메인/API 제한 설정을 확인해 주세요.');
-                } else {
-                    showPdfQuizError('파일에서 퀴즈를 만들지 못했어요. 문제 내용이 선명한 PDF 또는 이미지인지 확인해 주세요.');
-                }
-            } finally {
-                document.getElementById('pdf-quiz-loading').classList.add('hidden');
-                document.getElementById('generate-pdf-quiz-btn').disabled = false;
-            }
-        }
-
-        function renderPdfQuiz() {
-            const container = document.getElementById('pdf-quiz-container');
-            container.innerHTML = '';
-
-            pdfQuizItems.forEach((item, qIdx) => {
-                const selectedIdx = pdfUserAnswers[qIdx];
-                const isAnswered = typeof selectedIdx === 'number';
-                const card = document.createElement('div');
-                card.className = 'bg-white border border-slate-200 rounded-2xl p-4 space-y-3 shadow-sm';
-
-                let optionsHtml = '';
-                (item.options || []).forEach((opt, oIdx) => {
-                    let btnClass = 'bg-slate-50 hover:bg-violet-50 border-slate-200 text-slate-700';
-                    if (isAnswered) {
-                        if (oIdx === item.answerIndex) {
-                            btnClass = 'bg-emerald-50 border-emerald-400 text-emerald-800 font-semibold';
-                        } else if (oIdx === selectedIdx) {
-                            btnClass = 'bg-rose-50 border-rose-300 text-rose-700';
-                        }
-                    }
-                    optionsHtml += `
-                        <button type="button" onclick="selectPdfAnswer(${qIdx}, ${oIdx})" class="w-full text-left px-3.5 py-2.5 rounded-xl border text-xs transition ${btnClass}">
-                            <span class="font-bold mr-1.5">${oIdx + 1}.</span>${escapeHtml(opt)}
-                        </button>
-                    `;
-                });
-
-                const explanationHtml = isAnswered
-                    ? `<div class="text-xs rounded-xl p-3 ${selectedIdx === item.answerIndex ? 'bg-emerald-50 text-emerald-800' : 'bg-amber-50 text-amber-900'}">
-                           <span class="font-bold mr-1">${selectedIdx === item.answerIndex ? '정답!' : '오답!'}</span>${escapeHtml(item.explanation || '')}
-                       </div>`
-                    : '';
-
-                card.innerHTML = `
-                    <div class="flex items-center justify-between gap-2">
-                        <p class="text-xs font-bold text-violet-600">기출 문제 ${qIdx + 1}</p>
-                        ${pdfQuizFileName ? `<span class="text-[10px] text-slate-400 truncate max-w-[180px]">${escapeHtml(pdfQuizFileName)}</span>` : ''}
-                    </div>
-                    <p class="text-sm font-bold text-slate-900">${escapeHtml(item.question || '')}</p>
-                    <div class="space-y-2">${optionsHtml}</div>
-                    ${explanationHtml}
-                `;
-                container.appendChild(card);
-            });
-
-            updatePdfScore();
-        }
-
-        function selectPdfAnswer(qIdx, oIdx) {
-            pdfUserAnswers[qIdx] = oIdx;
-            renderPdfQuiz();
-        }
-
-        function updatePdfScore() {
-            const total = pdfQuizItems.length;
-            const answeredCount = Object.keys(pdfUserAnswers).length;
-            const resultEl = document.getElementById('pdf-quiz-result');
-            if (total === 0 || answeredCount < total) {
-                resultEl.classList.add('hidden');
-                return;
-            }
-            const correctCount = pdfQuizItems.reduce((acc, item, idx) => acc + (pdfUserAnswers[idx] === item.answerIndex ? 1 : 0), 0);
-            document.getElementById('pdf-score-text').textContent = `${correctCount} / ${total} 정답`;
-            resultEl.classList.remove('hidden');
-        }
-
-        function resetPdfQuiz() {
-            pdfUserAnswers = {};
-            renderPdfQuiz();
-        }
-
-        // --- 앱 실행 ---
         window.onload = function() {
             loadData();
             syncGeminiApiKeyInput();
@@ -2724,30 +1521,16 @@
             renderDday();
             updateHeaderMonth(new Date());
             renderDateStrip();
+            renderWeeklyGoals();
+            renderWeeklyGoalSelect();
             renderTasks();
             updateStudyTimeDisplay();
-
-            setInterval(() => {
-                const tasks = appData.tasks[currentDateStr] || [];
-                if (tasks.some(t => typeof t.startTime === 'number' && t.startTime > 0)) {
-                    renderTasks();
-                }
-            }, 1000);
+            applyLaptopAutoScale();
         };
-
-        window.addEventListener('pageshow', () => {
-            const todayStr = getTodayStr();
-            if (currentDateStr !== todayStr) {
-                currentDateStr = todayStr;
-                updateHeaderMonth(new Date());
-                renderDateStrip();
-                renderTasks();
-                updateStudyTimeDisplay();
-            }
-        });
+        window.addEventListener('resize', () => { clearTimeout(window.__laptopScaleTimer); window.__laptopScaleTimer = setTimeout(applyLaptopAutoScale, 80); });
     </script>
+
     <script>
-        // GitHub Pages 배포용 Firebase 설정 (환경에 이미 주입된 값이 없을 때만 사용)
         if (typeof window.__firebase_config === 'undefined') {
             window.__firebase_config = {
                 apiKey: "AIzaSyAuDfjY5SSYSpBMH1WK6aEiWn4tG-XJvqc",
@@ -2759,9 +1542,7 @@
                 appId: "1:1061116141418:web:a7b511281a36a8a4248f13"
             };
         }
-        if (typeof window.__app_id === 'undefined') {
-            window.__app_id = "my-study-planner";
-        }
+        if (typeof window.__app_id === 'undefined') window.__app_id = "my-study-planner";
     </script>
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
@@ -2772,10 +1553,7 @@
         if (rawConfig) {
             try {
                 const firebaseConfig = typeof rawConfig === 'string' ? JSON.parse(rawConfig) : rawConfig;
-                const isPlaceholder = !firebaseConfig?.apiKey || String(firebaseConfig.apiKey).startsWith('여기에_');
-                if (isPlaceholder) {
-                    console.info('Firebase 설정값(apiKey 등)이 비어 있어 로컬 저장 모드로 동작합니다.');
-                } else {
+                if (firebaseConfig?.apiKey && !String(firebaseConfig.apiKey).startsWith('여기에_')) {
                     const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
                     const app = initializeApp(firebaseConfig);
                     const auth = getAuth(app);
@@ -2784,36 +1562,18 @@
 
                     window.__authSignIn = (email, password) => signInWithEmailAndPassword(auth, email, password);
                     window.__authSignUp = (email, password) => createUserWithEmailAndPassword(auth, email, password);
-                    window.__authSignOut = async () => {
-                        await signOut(auth);
-                        await signInAnonymously(auth);
-                    };
+                    window.__authSignOut = async () => { await signOut(auth); await signInAnonymously(auth); };
 
                     const bindUserCloudSync = async (user) => {
-                        if (unsubscribeSnapshot) {
-                            unsubscribeSnapshot();
-                            unsubscribeSnapshot = null;
-                        }
-                        if (typeof updateAccountUI === 'function') {
-                            updateAccountUI(user);
-                        }
-
+                        if (unsubscribeSnapshot) unsubscribeSnapshot();
+                        if (typeof updateAccountUI === 'function') updateAccountUI(user);
                         const personalUid = user?.uid || getPersonalUserKey();
                         const docRef = doc(db, 'artifacts', appId, 'users', personalUid, 'personal_planners', 'main');
-                        cloudDb = db;
-                        cloudDocRef = docRef;
-                        cloudSyncReady = true;
+                        cloudDb = db; cloudDocRef = docRef; cloudSyncReady = true;
 
                         window.__savePlannerToCloud = async (payload) => {
                             if (!auth.currentUser) return;
-                            try {
-                                await setDoc(docRef, {
-                                    payload: JSON.stringify(payload),
-                                    updatedAt: Date.now()
-                                }, { merge: true });
-                            } catch (err) {
-                                console.error('클라우드 저장 실패:', err);
-                            }
+                            try { await setDoc(docRef, { payload: JSON.stringify(payload), updatedAt: Date.now() }, { merge: true }); } catch (e) {}
                         };
 
                         const initialSnap = await getDoc(docRef);
@@ -2825,29 +1585,16 @@
 
                         unsubscribeSnapshot = onSnapshot(docRef, (snap) => {
                             if (!snap.exists() || !snap.data()?.payload) return;
-                            try {
-                                const remote = JSON.parse(snap.data().payload);
-                                applyRemotePlannerData(remote);
-                            } catch (err) {
-                                console.error('클라우드 데이터 파싱 실패:', err);
-                            }
-                        }, (err) => {
-                            console.error('실시간 동기화 오류:', err);
+                            try { applyRemotePlannerData(JSON.parse(snap.data().payload)); } catch (e) {}
                         });
                     };
 
-                    if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
-                        await signInWithCustomToken(auth, __initial_auth_token);
-                    } else {
-                        await signInAnonymously(auth);
-                    }
+                    if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) await signInWithCustomToken(auth, __initial_auth_token);
+                    else await signInAnonymously(auth);
 
                     onAuthStateChanged(auth, (user) => {
-                        if (user) {
-                            bindUserCloudSync(user);
-                        } else if (typeof updateAccountUI === 'function') {
-                            updateAccountUI(null);
-                        }
+                        if (user) bindUserCloudSync(user);
+                        else if (typeof updateAccountUI === 'function') updateAccountUI(null);
                     });
                 }
             } catch (err) {
